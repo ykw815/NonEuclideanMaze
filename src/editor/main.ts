@@ -1,10 +1,16 @@
 import type { DoorSide, DoorwayDef } from '../core/doorway';
 import type { RoomTemplate } from '../core/roomTemplate';
-import { clampRoomDim, makeEmptyRoom, validateRoom } from '../core/roomTemplate';
+import { clampRoomDim, clipDecorationsToRoom, makeEmptyRoom, normalizeRoom, validateRoom } from '../core/roomTemplate';
+import { isInteriorCell } from '../core/decoration';
+import { TILE_COUNT, TILESET_URL, isValidTileId, tilePixelOffset } from '../core/tileset';
+
+type Tool = 'place' | 'erase';
 
 let currentRoom: RoomTemplate | null = null;
 let roomList: string[] = [];
 let dirty = false;
+let currentTool: Tool = 'place';
+let selectedTileId: number | null = null;
 
 const $roomList = document.getElementById('room-list') as HTMLUListElement;
 const $btnNew = document.getElementById('btn-new') as HTMLButtonElement;
@@ -19,6 +25,12 @@ const $grid = document.getElementById('grid') as HTMLDivElement;
 const $status = document.getElementById('status') as HTMLSpanElement;
 const $issues = document.getElementById('issues') as HTMLUListElement;
 const $summary = document.getElementById('summary') as HTMLUListElement;
+const $palette = document.getElementById('palette') as HTMLDivElement;
+const $selectedTile = document.getElementById('selected-tile') as HTMLDivElement;
+const $selectedTileId = document.getElementById('selected-tile-id') as HTMLSpanElement;
+const $toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.tool-btn'));
+
+document.documentElement.style.setProperty('--tileset-url', `url("${TILESET_URL}")`);
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
@@ -32,7 +44,8 @@ async function fetchRoomList(): Promise<string[]> {
 async function fetchRoom(id: string): Promise<RoomTemplate> {
   const res = await fetch(`/api/rooms/${encodeURIComponent(id)}`);
   if (!res.ok) throw new Error(`Failed to load room ${id}`);
-  return (await res.json()) as RoomTemplate;
+  const raw = (await res.json()) as Partial<RoomTemplate> & { id: string };
+  return normalizeRoom(raw);
 }
 
 async function saveRoom(room: RoomTemplate): Promise<void> {
@@ -151,7 +164,7 @@ function toggleDoorwayAt(x: number, y: number): void {
 function renderGrid(): void {
   $grid.innerHTML = '';
   if (!currentRoom) return;
-  const { width, height, doorways } = currentRoom;
+  const { width, height, doorways, decorations } = currentRoom;
   $grid.style.gridTemplateColumns = `repeat(${width}, 36px)`;
 
   const doorAt = new Set<string>();
@@ -159,6 +172,11 @@ function renderGrid(): void {
     for (let i = 0; i < d.width; i++) {
       doorAt.add(`${d.side}:${d.position + i}`);
     }
+  }
+
+  const decorationAt = new Map<string, number>();
+  for (const d of decorations) {
+    decorationAt.set(`${d.x},${d.y}`, d.tileId);
   }
 
   for (let y = 0; y < height; y++) {
@@ -183,10 +201,57 @@ function renderGrid(): void {
         cell.onclick = () => toggleDoorwayAt(cx, cy);
       } else {
         cell.classList.add('interior');
+        cell.classList.add(`tool-${currentTool}`);
+        const tileId = decorationAt.get(`${x},${y}`);
+        if (tileId !== undefined) {
+          cell.classList.add('decorated');
+          const { x: px, y: py } = tilePixelOffset(tileId);
+          // The CSS background-size scales the source 16px tiles to 36px (×2.25).
+          cell.style.backgroundPosition = `-${px * 2.25}px -${py * 2.25}px`;
+        }
+        const cx = x;
+        const cy = y;
+        cell.onclick = () => handleInteriorClick(cx, cy);
       }
       $grid.appendChild(cell);
     }
   }
+}
+
+function handleInteriorClick(x: number, y: number): void {
+  if (!currentRoom) return;
+  if (!isInteriorCell(x, y, currentRoom.width, currentRoom.height)) return;
+  if (currentTool === 'place') {
+    if (selectedTileId === null) {
+      setStatus('Select a tile from the palette first.', 'error');
+      return;
+    }
+    placeDecoration(x, y, selectedTileId);
+  } else {
+    removeDecoration(x, y);
+  }
+}
+
+function placeDecoration(x: number, y: number, tileId: number): void {
+  if (!currentRoom) return;
+  if (!isValidTileId(tileId)) return;
+  currentRoom.decorations = currentRoom.decorations.filter((d) => !(d.x === x && d.y === y));
+  currentRoom.decorations.push({ x, y, tileId });
+  markDirty();
+  renderGrid();
+  renderIssues();
+  renderSummary();
+}
+
+function removeDecoration(x: number, y: number): void {
+  if (!currentRoom) return;
+  const before = currentRoom.decorations.length;
+  currentRoom.decorations = currentRoom.decorations.filter((d) => !(d.x === x && d.y === y));
+  if (currentRoom.decorations.length === before) return;
+  markDirty();
+  renderGrid();
+  renderIssues();
+  renderSummary();
 }
 
 function renderIssues(): void {
@@ -218,6 +283,7 @@ function renderSummary(): void {
     `Doorways: <b>${currentRoom.doorways.length}</b>`,
     `N: <b>${counts.N}</b> &middot; S: <b>${counts.S}</b>`,
     `E: <b>${counts.E}</b> &middot; W: <b>${counts.W}</b>`,
+    `Decorations: <b>${currentRoom.decorations.length}</b>`,
   ];
   for (const html of items) {
     const li = document.createElement('li');
@@ -247,6 +313,7 @@ function applyMetaToRoom(): void {
         return d.position >= 1 && d.position + d.width <= wallLen - 1;
       })
       .map((d) => ({ ...d, id: makeDoorwayId(d.side, d.position) }));
+    clipDecorationsToRoom(currentRoom);
   }
   markDirty();
   renderGrid();
@@ -332,6 +399,7 @@ function duplicateCurrent(): void {
     id: newId,
     name: currentRoom.name + ' (copy)',
     doorways: currentRoom.doorways.map((d) => ({ ...d })),
+    decorations: currentRoom.decorations.map((d) => ({ ...d })),
   };
   loadRoomIntoUI(copy);
   markDirty();
@@ -372,6 +440,60 @@ async function deleteCurrent(): Promise<void> {
   }
 }
 
+function setTool(tool: Tool): void {
+  currentTool = tool;
+  for (const btn of $toolButtons) {
+    btn.classList.toggle('active', btn.dataset.tool === tool);
+  }
+  if (currentRoom) renderGrid();
+}
+
+function setSelectedTile(tileId: number | null): void {
+  selectedTileId = tileId;
+  if (tileId === null) {
+    $selectedTile.classList.add('empty');
+    $selectedTile.style.backgroundPosition = '';
+    $selectedTile.title = 'No tile selected';
+    $selectedTileId.textContent = 'none';
+  } else {
+    $selectedTile.classList.remove('empty');
+    const { x, y } = tilePixelOffset(tileId);
+    $selectedTile.style.backgroundPosition = `-${x * 2.25}px -${y * 2.25}px`;
+    const col = tileId % 49;
+    const row = Math.floor(tileId / 49);
+    $selectedTile.title = `Tile #${tileId} (col ${col}, row ${row})`;
+    $selectedTileId.textContent = `#${tileId} (${col},${row})`;
+  }
+  for (const el of $palette.querySelectorAll('.ptile.selected')) {
+    el.classList.remove('selected');
+  }
+  if (tileId !== null) {
+    const el = $palette.children[tileId] as HTMLElement | undefined;
+    el?.classList.add('selected');
+  }
+}
+
+function buildPalette(): void {
+  const frag = document.createDocumentFragment();
+  for (let tileId = 0; tileId < TILE_COUNT; tileId++) {
+    const tile = document.createElement('div');
+    tile.className = 'ptile';
+    const { x, y } = tilePixelOffset(tileId);
+    // Palette tiles are 20px (CSS), source 16px → scale 1.25x.
+    tile.style.backgroundPosition = `-${x * 1.25}px -${y * 1.25}px`;
+    const col = tileId % 49;
+    const row = Math.floor(tileId / 49);
+    tile.title = `#${tileId} (${col},${row})`;
+    const id = tileId;
+    tile.onclick = () => {
+      setSelectedTile(id);
+      if (currentTool !== 'place') setTool('place');
+    };
+    frag.appendChild(tile);
+  }
+  $palette.appendChild(frag);
+}
+
 $btnNew.onclick = newRoom;
 $btnSave.onclick = () => void saveCurrent();
 $btnDuplicate.onclick = duplicateCurrent;
@@ -379,6 +501,9 @@ $btnDelete.onclick = () => void deleteCurrent();
 $roomName.oninput = applyMetaToRoom;
 $roomW.oninput = applyMetaToRoom;
 $roomH.oninput = applyMetaToRoom;
+for (const btn of $toolButtons) {
+  btn.onclick = () => setTool(btn.dataset.tool as Tool);
+}
 
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 's') {
@@ -393,6 +518,9 @@ window.addEventListener('beforeunload', (e) => {
     e.returnValue = '';
   }
 });
+
+buildPalette();
+setSelectedTile(null);
 
 (async () => {
   try {

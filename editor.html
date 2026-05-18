@@ -40,13 +40,34 @@
           <span id="status"></span>
         </div>
 
+        <div class="tool-row">
+          <div class="tool-group">
+            <span class="tool-label">Tool</span>
+            <button id="btn-tool-place" class="tool-btn active" data-tool="place">Place tile</button>
+            <button id="btn-tool-erase" class="tool-btn" data-tool="erase">Erase</button>
+          </div>
+          <div class="tool-group">
+            <span class="tool-label">Selected</span>
+            <div id="selected-tile" class="tile-thumb" title="No tile selected"></div>
+            <span id="selected-tile-id" class="muted">none</span>
+          </div>
+        </div>
+
         <div class="grid-wrap">
           <div id="grid"></div>
         </div>
 
+        <div class="palette-wrap">
+          <div class="palette-header">
+            <span class="tool-label">Tile palette (colored_packed.png)</span>
+            <span class="muted">click a tile to select, then click an interior floor cell to stamp</span>
+          </div>
+          <div id="palette" class="palette"></div>
+        </div>
+
         <div class="hint">
-          Click a non-corner perimeter cell to toggle a doorway. Floor tiles are
-          inert. Interior decoration is not in scope for the prototype.
+          Perimeter (non-corner) cells toggle doorways. Interior cells accept
+          decoration tiles when the "Place tile" tool is active.
         </div>
       </main>
 

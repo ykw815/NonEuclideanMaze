@@ -1,5 +1,8 @@
 import type { DoorwayDef, DoorSide } from './doorway';
 import { doorwayTiles } from './doorway';
+import type { DecorationDef } from './decoration';
+import { isInteriorCell } from './decoration';
+import { isValidTileId } from './tileset';
 
 export interface RoomTemplate {
   id: string;
@@ -7,13 +10,27 @@ export interface RoomTemplate {
   width: number;
   height: number;
   doorways: DoorwayDef[];
+  decorations: DecorationDef[];
 }
 
 export const MIN_ROOM_DIM = 3;
 export const MAX_ROOM_DIM = 24;
 
 export function makeEmptyRoom(id: string, name: string, width = 6, height = 5): RoomTemplate {
-  return { id, name, width, height, doorways: [] };
+  return { id, name, width, height, doorways: [], decorations: [] };
+}
+
+// Normalize a room loaded from JSON. Tolerates older files without
+// the `decorations` field by defaulting it to an empty array.
+export function normalizeRoom(raw: Partial<RoomTemplate> & { id: string }): RoomTemplate {
+  return {
+    id: raw.id,
+    name: raw.name ?? raw.id,
+    width: raw.width ?? 6,
+    height: raw.height ?? 5,
+    doorways: raw.doorways ?? [],
+    decorations: raw.decorations ?? [],
+  };
 }
 
 export function clampRoomDim(n: number): number {
@@ -77,5 +94,31 @@ export function validateRoom(room: RoomTemplate): RoomValidationIssue[] {
     issues.push({ level: 'warning', message: 'Rooms typically need 2+ doorways to be useful in a maze.' });
   }
 
+  const decoCellKeys = new Set<string>();
+  for (let i = 0; i < room.decorations.length; i++) {
+    const d = room.decorations[i]!;
+    if (!isValidTileId(d.tileId)) {
+      issues.push({ level: 'error', message: `Decoration #${i} has invalid tileId ${d.tileId}.` });
+      continue;
+    }
+    if (!isInteriorCell(d.x, d.y, room.width, room.height)) {
+      issues.push({ level: 'error', message: `Decoration #${i} (${d.x},${d.y}) is not an interior cell.` });
+      continue;
+    }
+    const key = `${d.x},${d.y}`;
+    if (decoCellKeys.has(key)) {
+      issues.push({ level: 'error', message: `Multiple decorations on cell (${d.x},${d.y}).` });
+    } else {
+      decoCellKeys.add(key);
+    }
+  }
+
   return issues;
+}
+
+// Drop decorations that fall outside the (possibly resized) interior region.
+export function clipDecorationsToRoom(room: RoomTemplate): void {
+  room.decorations = room.decorations.filter((d) =>
+    isInteriorCell(d.x, d.y, room.width, room.height),
+  );
 }

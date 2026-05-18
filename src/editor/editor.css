@@ -177,7 +177,99 @@ button.danger:hover { background: #3a1f1f; }
 .cell.door:hover { background: #9bc1ff; }
 .cell.corner { background: var(--corner); cursor: not-allowed; }
 .cell.interior { cursor: default; }
+.cell.interior.tool-place { cursor: copy; }
+.cell.interior.tool-erase { cursor: not-allowed; }
+.cell.interior.tool-erase.decorated { cursor: pointer; }
+.cell.decorated {
+  background-color: var(--floor);
+  background-image: var(--tileset-url);
+  background-repeat: no-repeat;
+  /* Cell size 36px, source tile 16px → scale 2.25x */
+  background-size: calc(49 * 36px) calc(22 * 36px);
+  image-rendering: pixelated;
+}
 .cell .label { font-size: 9px; }
+
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tool-label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tool-btn.active {
+  background: var(--accent);
+  color: #15171c;
+  border-color: var(--accent);
+}
+.muted { color: var(--muted); font-size: 12px; }
+
+.tile-thumb {
+  width: 36px;
+  height: 36px;
+  background-color: var(--bg-3);
+  background-image: var(--tileset-url);
+  background-repeat: no-repeat;
+  background-size: calc(49 * 36px) calc(22 * 36px);
+  image-rendering: pixelated;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.tile-thumb.empty { background-image: none; }
+
+.palette-wrap {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.palette-header {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.palette {
+  max-height: 280px;
+  overflow: auto;
+  background: #0e1014;
+  border-radius: 4px;
+  padding: 4px;
+  /* Palette is one 49-column grid mirroring the source sheet layout. */
+  display: grid;
+  grid-template-columns: repeat(49, 20px);
+  gap: 1px;
+}
+.palette .ptile {
+  width: 20px;
+  height: 20px;
+  background-image: var(--tileset-url);
+  background-repeat: no-repeat;
+  /* Palette tiles are 20px, source 16px → scale 1.25x */
+  background-size: calc(49 * 20px) calc(22 * 20px);
+  image-rendering: pixelated;
+  cursor: pointer;
+  outline: 0 solid transparent;
+  outline-offset: -1px;
+}
+.palette .ptile:hover { outline: 1px solid var(--door-hover); }
+.palette .ptile.selected { outline: 2px solid var(--accent); }
 
 .hint {
   color: var(--muted);
