@@ -1,24 +1,26 @@
 import type { DoorSide, DoorwayDef } from '../core/doorway';
-import type { RoomTemplate } from '../core/roomTemplate';
-import { clampRoomDim, clipDecorationsToRoom, makeEmptyRoom, normalizeRoom, validateRoom } from '../core/roomTemplate';
-import { isInteriorCell } from '../core/decoration';
+import type { RoomTemplate, TileId } from '../core/roomTemplate';
+import {
+  clampRoomDim,
+  makeEmptyRoom,
+  normalizeRoom,
+  resizeRoom,
+  validateRoom,
+} from '../core/roomTemplate';
 import { TILE_COUNT, TILESET_URL, isValidTileId, tilePixelOffset } from '../core/tileset';
-
-type Tool = 'place' | 'erase';
 
 let currentRoom: RoomTemplate | null = null;
 let roomList: string[] = [];
 let dirty = false;
-let currentTool: Tool = 'place';
-let selectedTileId: number | null = null;
+let selectedTileId: TileId = null;
 
 const $roomList = document.getElementById('room-list') as HTMLUListElement;
 const $btnNew = document.getElementById('btn-new') as HTMLButtonElement;
 const $btnSave = document.getElementById('btn-save') as HTMLButtonElement;
 const $btnDelete = document.getElementById('btn-delete') as HTMLButtonElement;
 const $btnDuplicate = document.getElementById('btn-duplicate') as HTMLButtonElement;
+const $btnClearSelection = document.getElementById('btn-clear-selection') as HTMLButtonElement;
 const $roomId = document.getElementById('room-id') as HTMLInputElement;
-const $roomName = document.getElementById('room-name') as HTMLInputElement;
 const $roomW = document.getElementById('room-w') as HTMLInputElement;
 const $roomH = document.getElementById('room-h') as HTMLInputElement;
 const $grid = document.getElementById('grid') as HTMLDivElement;
@@ -28,11 +30,12 @@ const $summary = document.getElementById('summary') as HTMLUListElement;
 const $palette = document.getElementById('palette') as HTMLDivElement;
 const $selectedTile = document.getElementById('selected-tile') as HTMLDivElement;
 const $selectedTileId = document.getElementById('selected-tile-id') as HTMLSpanElement;
-const $toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.tool-btn'));
 
 document.documentElement.style.setProperty('--tileset-url', `url("${TILESET_URL}")`);
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+
+// ---------- API ----------
 
 async function fetchRoomList(): Promise<string[]> {
   const res = await fetch('/api/rooms');
@@ -44,7 +47,7 @@ async function fetchRoomList(): Promise<string[]> {
 async function fetchRoom(id: string): Promise<RoomTemplate> {
   const res = await fetch(`/api/rooms/${encodeURIComponent(id)}`);
   if (!res.ok) throw new Error(`Failed to load room ${id}`);
-  const raw = (await res.json()) as Partial<RoomTemplate> & { id: string };
+  const raw = (await res.json()) as Record<string, unknown> & { id: string };
   return normalizeRoom(raw);
 }
 
@@ -61,6 +64,8 @@ async function deleteRoomOnServer(id: string): Promise<void> {
   const res = await fetch(`/api/rooms/${encodeURIComponent(id)}`, { method: 'DELETE' });
   if (!res.ok) throw new Error('Failed to delete');
 }
+
+// ---------- Status / dirty ----------
 
 function setStatus(text: string, kind: 'ok' | 'dirty' | 'error' | '' = ''): void {
   $status.textContent = text;
@@ -79,9 +84,13 @@ function markClean(): void {
   renderRoomList();
 }
 
+// ---------- Room list ----------
+
 function renderRoomList(): void {
   $roomList.innerHTML = '';
+  const seen = new Set<string>();
   for (const id of roomList) {
+    seen.add(id);
     const li = document.createElement('li');
     li.textContent = id;
     if (currentRoom?.id === id) {
@@ -91,7 +100,7 @@ function renderRoomList(): void {
     li.onclick = () => loadRoom(id);
     $roomList.appendChild(li);
   }
-  if (currentRoom && !roomList.includes(currentRoom.id)) {
+  if (currentRoom && !seen.has(currentRoom.id)) {
     const li = document.createElement('li');
     li.textContent = currentRoom.id;
     li.classList.add('active');
@@ -104,24 +113,10 @@ function renderRoomList(): void {
   }
 }
 
-function isCorner(x: number, y: number, w: number, h: number): boolean {
-  return (x === 0 || x === w - 1) && (y === 0 || y === h - 1);
-}
+// ---------- Doorway helpers ----------
 
-function isPerimeter(x: number, y: number, w: number, h: number): boolean {
-  return x === 0 || x === w - 1 || y === 0 || y === h - 1;
-}
-
-function sideForPerimeter(x: number, y: number, w: number, h: number): DoorSide | null {
-  if (y === 0) return 'N';
-  if (y === h - 1) return 'S';
-  if (x === 0) return 'W';
-  if (x === w - 1) return 'E';
-  return null;
-}
-
-function positionForPerimeter(x: number, y: number, side: DoorSide): number {
-  return (side === 'N' || side === 'S') ? x : y;
+function makeDoorwayId(side: DoorSide, position: number): string {
+  return `${side.toLowerCase()}${position}`;
 }
 
 function findDoorwayCovering(room: RoomTemplate, side: DoorSide, position: number): DoorwayDef | null {
@@ -132,18 +127,8 @@ function findDoorwayCovering(room: RoomTemplate, side: DoorSide, position: numbe
   return null;
 }
 
-function makeDoorwayId(side: DoorSide, position: number): string {
-  return `${side.toLowerCase()}${position}`;
-}
-
-function toggleDoorwayAt(x: number, y: number): void {
+function toggleDoorway(side: DoorSide, position: number): void {
   if (!currentRoom) return;
-  const { width, height } = currentRoom;
-  if (isCorner(x, y, width, height)) return;
-  if (!isPerimeter(x, y, width, height)) return;
-  const side = sideForPerimeter(x, y, width, height);
-  if (!side) return;
-  const position = positionForPerimeter(x, y, side);
   const existing = findDoorwayCovering(currentRoom, side, position);
   if (existing) {
     currentRoom.doorways = currentRoom.doorways.filter((d) => d !== existing);
@@ -161,12 +146,38 @@ function toggleDoorwayAt(x: number, y: number): void {
   renderSummary();
 }
 
+// ---------- Interior cell ops ----------
+
+function paintTile(ix: number, iy: number): void {
+  if (!currentRoom) return;
+  const row = currentRoom.tiles[iy];
+  if (!row) return;
+  if (row[ix] === selectedTileId) return;
+  row[ix] = selectedTileId;
+  markDirty();
+  renderGrid();
+  renderIssues();
+  renderSummary();
+}
+
+function toggleWalkable(ix: number, iy: number): void {
+  if (!currentRoom) return;
+  const row = currentRoom.walkable[iy];
+  if (!row) return;
+  row[ix] = !row[ix];
+  markDirty();
+  renderGrid();
+  renderSummary();
+}
+
+// ---------- Grid render ----------
+
 function renderGrid(): void {
   $grid.innerHTML = '';
   if (!currentRoom) return;
-  const { width, height, doorways, decorations } = currentRoom;
-  $grid.style.gridTemplateColumns = `repeat(${width}, 36px)`;
+  const { width: W, height: H, doorways, tiles, walkable } = currentRoom;
 
+  // Build perimeter doorway lookup keyed by "side:position".
   const doorAt = new Set<string>();
   for (const d of doorways) {
     for (let i = 0; i < d.width; i++) {
@@ -174,85 +185,74 @@ function renderGrid(): void {
     }
   }
 
-  const decorationAt = new Map<string, number>();
-  for (const d of decorations) {
-    decorationAt.set(`${d.x},${d.y}`, d.tileId);
-  }
+  // Editor grid = (W + 2) × (H + 2): interior with 1-cell perimeter chrome.
+  $grid.style.gridTemplateColumns = `repeat(${W + 2}, 36px)`;
 
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
+  for (let ey = 0; ey < H + 2; ey++) {
+    for (let ex = 0; ex < W + 2; ex++) {
       const cell = document.createElement('div');
       cell.className = 'cell';
-      const corner = isCorner(x, y, width, height);
-      const perim = isPerimeter(x, y, width, height);
-      if (corner) {
-        cell.classList.add('corner');
-      } else if (perim) {
-        const side = sideForPerimeter(x, y, width, height)!;
-        const pos = positionForPerimeter(x, y, side);
-        if (doorAt.has(`${side}:${pos}`)) {
-          cell.classList.add('door');
-          cell.textContent = side;
-        } else {
-          cell.classList.add('wall');
-        }
-        const cx = x;
-        const cy = y;
-        cell.onclick = () => toggleDoorwayAt(cx, cy);
-      } else {
+
+      const inInteriorX = ex >= 1 && ex <= W;
+      const inInteriorY = ey >= 1 && ey <= H;
+
+      if (inInteriorX && inInteriorY) {
+        // INTERIOR cell — data
+        const ix = ex - 1;
+        const iy = ey - 1;
         cell.classList.add('interior');
-        cell.classList.add(`tool-${currentTool}`);
-        const tileId = decorationAt.get(`${x},${y}`);
-        if (tileId !== undefined) {
-          cell.classList.add('decorated');
-          const { x: px, y: py } = tilePixelOffset(tileId);
-          // The CSS background-size scales the source 16px tiles to 36px (×2.25).
+        const tile = tiles[iy]?.[ix] ?? null;
+        const walk = walkable[iy]?.[ix] ?? true;
+        if (!walk) cell.classList.add('blocked');
+        if (tile !== null) {
+          cell.classList.add('has-tile');
+          const { x: px, y: py } = tilePixelOffset(tile);
           cell.style.backgroundPosition = `-${px * 2.25}px -${py * 2.25}px`;
         }
-        const cx = x;
-        const cy = y;
-        cell.onclick = () => handleInteriorClick(cx, cy);
+        cell.onclick = () => paintTile(ix, iy);
+        cell.oncontextmenu = (e) => {
+          e.preventDefault();
+          toggleWalkable(ix, iy);
+        };
+      } else {
+        // PERIMETER cell — editor chrome only
+        const isCorner =
+          (ex === 0 || ex === W + 1) && (ey === 0 || ey === H + 1);
+        if (isCorner) {
+          cell.classList.add('perim-corner');
+        } else {
+          let side: DoorSide;
+          let position: number;
+          if (ey === 0) {
+            side = 'N';
+            position = ex - 1;
+          } else if (ey === H + 1) {
+            side = 'S';
+            position = ex - 1;
+          } else if (ex === 0) {
+            side = 'W';
+            position = ey - 1;
+          } else {
+            side = 'E';
+            position = ey - 1;
+          }
+          if (doorAt.has(`${side}:${position}`)) {
+            cell.classList.add('perim-door');
+            cell.textContent = side;
+          } else {
+            cell.classList.add('perim-wall');
+          }
+          const s = side;
+          const p = position;
+          cell.onclick = () => toggleDoorway(s, p);
+        }
       }
       $grid.appendChild(cell);
     }
   }
 }
 
-function handleInteriorClick(x: number, y: number): void {
-  if (!currentRoom) return;
-  if (!isInteriorCell(x, y, currentRoom.width, currentRoom.height)) return;
-  if (currentTool === 'place') {
-    if (selectedTileId === null) {
-      setStatus('Select a tile from the palette first.', 'error');
-      return;
-    }
-    placeDecoration(x, y, selectedTileId);
-  } else {
-    removeDecoration(x, y);
-  }
-}
-
-function placeDecoration(x: number, y: number, tileId: number): void {
-  if (!currentRoom) return;
-  if (!isValidTileId(tileId)) return;
-  currentRoom.decorations = currentRoom.decorations.filter((d) => !(d.x === x && d.y === y));
-  currentRoom.decorations.push({ x, y, tileId });
-  markDirty();
-  renderGrid();
-  renderIssues();
-  renderSummary();
-}
-
-function removeDecoration(x: number, y: number): void {
-  if (!currentRoom) return;
-  const before = currentRoom.decorations.length;
-  currentRoom.decorations = currentRoom.decorations.filter((d) => !(d.x === x && d.y === y));
-  if (currentRoom.decorations.length === before) return;
-  markDirty();
-  renderGrid();
-  renderIssues();
-  renderSummary();
-}
+// ---------- Validation / summary ----------
 
 function renderIssues(): void {
   $issues.innerHTML = '';
@@ -278,12 +278,25 @@ function renderSummary(): void {
   if (!currentRoom) return;
   const counts: Record<DoorSide, number> = { N: 0, S: 0, E: 0, W: 0 };
   for (const d of currentRoom.doorways) counts[d.side]++;
+
+  let tileCount = 0;
+  let blockedCount = 0;
+  for (let y = 0; y < currentRoom.height; y++) {
+    const trow = currentRoom.tiles[y]!;
+    const wrow = currentRoom.walkable[y]!;
+    for (let x = 0; x < currentRoom.width; x++) {
+      if (trow[x] !== null) tileCount++;
+      if (!wrow[x]) blockedCount++;
+    }
+  }
+
   const items = [
-    `Size: <b>${currentRoom.width} × ${currentRoom.height}</b>`,
+    `Interior: <b>${currentRoom.width} × ${currentRoom.height}</b>`,
     `Doorways: <b>${currentRoom.doorways.length}</b>`,
     `N: <b>${counts.N}</b> &middot; S: <b>${counts.S}</b>`,
     `E: <b>${counts.E}</b> &middot; W: <b>${counts.W}</b>`,
-    `Decorations: <b>${currentRoom.decorations.length}</b>`,
+    `Tiles painted: <b>${tileCount}</b> / ${currentRoom.width * currentRoom.height}`,
+    `Blocked cells: <b>${blockedCount}</b>`,
   ];
   for (const html of items) {
     const li = document.createElement('li');
@@ -292,47 +305,34 @@ function renderSummary(): void {
   }
 }
 
-function applyMetaToRoom(): void {
+// ---------- Meta inputs ----------
+
+function applyDimsFromInputs(): void {
   if (!currentRoom) return;
-  const newName = $roomName.value;
   const parsedW = parseInt($roomW.value, 10);
   const parsedH = parseInt($roomH.value, 10);
   const newW = clampRoomDim(Number.isFinite(parsedW) ? parsedW : currentRoom.width);
   const newH = clampRoomDim(Number.isFinite(parsedH) ? parsedH : currentRoom.height);
-
-  const changed = currentRoom.name !== newName || currentRoom.width !== newW || currentRoom.height !== newH;
-  if (!changed) return;
-
-  currentRoom.name = newName;
-  if (currentRoom.width !== newW || currentRoom.height !== newH) {
-    currentRoom.width = newW;
-    currentRoom.height = newH;
-    currentRoom.doorways = currentRoom.doorways
-      .filter((d) => {
-        const wallLen = d.side === 'N' || d.side === 'S' ? newW : newH;
-        return d.position >= 1 && d.position + d.width <= wallLen - 1;
-      })
-      .map((d) => ({ ...d, id: makeDoorwayId(d.side, d.position) }));
-    clipDecorationsToRoom(currentRoom);
-  }
+  if (newW === currentRoom.width && newH === currentRoom.height) return;
+  resizeRoom(currentRoom, newW, newH);
   markDirty();
   renderGrid();
   renderIssues();
   renderSummary();
 }
 
-function commitDimsFromInputs(): void {
+function commitDimsToInputs(): void {
   if (!currentRoom) return;
   $roomW.value = String(currentRoom.width);
   $roomH.value = String(currentRoom.height);
 }
 
+// ---------- Load / save / new / delete ----------
+
 function loadRoomIntoUI(room: RoomTemplate): void {
   currentRoom = room;
   $roomId.value = room.id;
-  $roomName.value = room.name;
-  $roomW.value = String(room.width);
-  $roomH.value = String(room.height);
+  commitDimsToInputs();
   renderRoomList();
   renderGrid();
   renderIssues();
@@ -367,15 +367,14 @@ function promptForId(message: string, defaultValue = ''): string | null {
 function newRoom(): void {
   const id = promptForId('New room ID:');
   if (!id) return;
-  const room = makeEmptyRoom(id, id);
-  loadRoomIntoUI(room);
+  loadRoomIntoUI(makeEmptyRoom(id));
   markDirty();
 }
 
 async function saveCurrent(): Promise<void> {
   if (!currentRoom) return;
-  applyMetaToRoom();
-  commitDimsFromInputs();
+  applyDimsFromInputs();
+  commitDimsToInputs();
   const issues = validateRoom(currentRoom);
   const hasErrors = issues.some((i) => i.level === 'error');
   if (hasErrors && !confirm('Room has validation errors. Save anyway?')) return;
@@ -395,11 +394,12 @@ function duplicateCurrent(): void {
   const newId = promptForId('Duplicate as ID:', currentRoom.id + '-copy');
   if (!newId) return;
   const copy: RoomTemplate = {
-    ...currentRoom,
     id: newId,
-    name: currentRoom.name + ' (copy)',
+    width: currentRoom.width,
+    height: currentRoom.height,
+    tiles: currentRoom.tiles.map((row) => row.slice()),
+    walkable: currentRoom.walkable.map((row) => row.slice()),
     doorways: currentRoom.doorways.map((d) => ({ ...d })),
-    decorations: currentRoom.decorations.map((d) => ({ ...d })),
   };
   loadRoomIntoUI(copy);
   markDirty();
@@ -410,12 +410,7 @@ async function deleteCurrent(): Promise<void> {
   const id = currentRoom.id;
   if (!roomList.includes(id)) {
     currentRoom = null;
-    $roomId.value = '';
-    $roomName.value = '';
-    $grid.innerHTML = '';
-    $issues.innerHTML = '';
-    $summary.innerHTML = '';
-    renderRoomList();
+    clearWorkspace();
     setStatus('Discarded.', '');
     return;
   }
@@ -427,12 +422,7 @@ async function deleteCurrent(): Promise<void> {
     if (roomList.length > 0) {
       await loadRoom(roomList[0]!);
     } else {
-      $roomId.value = '';
-      $roomName.value = '';
-      $grid.innerHTML = '';
-      $issues.innerHTML = '';
-      $summary.innerHTML = '';
-      renderRoomList();
+      clearWorkspace();
       setStatus('No rooms. Click + to create one.', '');
     }
   } catch (e) {
@@ -440,21 +430,25 @@ async function deleteCurrent(): Promise<void> {
   }
 }
 
-function setTool(tool: Tool): void {
-  currentTool = tool;
-  for (const btn of $toolButtons) {
-    btn.classList.toggle('active', btn.dataset.tool === tool);
-  }
-  if (currentRoom) renderGrid();
+function clearWorkspace(): void {
+  $roomId.value = '';
+  $roomW.value = '';
+  $roomH.value = '';
+  $grid.innerHTML = '';
+  $issues.innerHTML = '';
+  $summary.innerHTML = '';
+  renderRoomList();
 }
 
-function setSelectedTile(tileId: number | null): void {
+// ---------- Palette / selection ----------
+
+function setSelectedTile(tileId: TileId): void {
   selectedTileId = tileId;
   if (tileId === null) {
     $selectedTile.classList.add('empty');
     $selectedTile.style.backgroundPosition = '';
-    $selectedTile.title = 'No tile selected';
-    $selectedTileId.textContent = 'none';
+    $selectedTile.title = 'No tile selected — paint = erase';
+    $selectedTileId.textContent = 'none (eraser)';
   } else {
     $selectedTile.classList.remove('empty');
     const { x, y } = tilePixelOffset(tileId);
@@ -485,25 +479,21 @@ function buildPalette(): void {
     const row = Math.floor(tileId / 49);
     tile.title = `#${tileId} (${col},${row})`;
     const id = tileId;
-    tile.onclick = () => {
-      setSelectedTile(id);
-      if (currentTool !== 'place') setTool('place');
-    };
+    tile.onclick = () => setSelectedTile(id);
     frag.appendChild(tile);
   }
   $palette.appendChild(frag);
 }
 
+// ---------- Wire-up ----------
+
 $btnNew.onclick = newRoom;
 $btnSave.onclick = () => void saveCurrent();
 $btnDuplicate.onclick = duplicateCurrent;
 $btnDelete.onclick = () => void deleteCurrent();
-$roomName.oninput = applyMetaToRoom;
-$roomW.oninput = applyMetaToRoom;
-$roomH.oninput = applyMetaToRoom;
-for (const btn of $toolButtons) {
-  btn.onclick = () => setTool(btn.dataset.tool as Tool);
-}
+$btnClearSelection.onclick = () => setSelectedTile(null);
+$roomW.oninput = applyDimsFromInputs;
+$roomH.oninput = applyDimsFromInputs;
 
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 's') {
@@ -522,7 +512,15 @@ window.addEventListener('beforeunload', (e) => {
 buildPalette();
 setSelectedTile(null);
 
-(async () => {
+// Suppress the entire grid's context menu so right-click handlers can take over.
+$grid.addEventListener('contextmenu', (e) => e.preventDefault());
+
+void (async () => {
+  // Sanity: surface mis-typed env early.
+  if (!isValidTileId(0)) {
+    setStatus('Tileset metadata invalid — check src/core/tileset.ts.', 'error');
+    return;
+  }
   try {
     roomList = await fetchRoomList();
     renderRoomList();

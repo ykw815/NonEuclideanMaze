@@ -29,16 +29,22 @@ and decide whether to include it in a larger game, and if so, which view.
 | Phase | State        | Notes                                                  |
 | ----- | ------------ | ------------------------------------------------------ |
 | 0     | ✅ done      | TS + Vite scaffold, multi-page setup, core types       |
-| 1     | 🟡 in progress | Room editor: doorways done; decoration tiles next     |
+| 1a    | ✅ done      | Editor: doorway toggle, dim resize, save/load          |
+| 1b    | ✅ done      | Cell tiles (left-click paint), walkability (right-click toggle), full palette |
+| 1c    | 🟡 user      | Author ~20 room templates                              |
 | 2+    | ⬜ not started |                                                       |
 
 What exists today:
 
-- `src/core/doorway.ts`, `src/core/roomTemplate.ts` — data model + validation.
+- `src/core/doorway.ts`, `src/core/roomTemplate.ts`, `src/core/tileset.ts` —
+  data model + validation + tilesheet metadata.
 - `vite-plugins/roomsApi.ts` — dev-only `GET/PUT/DELETE /api/rooms[/:id]`
   writing to `rooms/*.json`.
-- `src/editor/` — in-browser editor: room list sidebar, grid view, click to
-  toggle doorways, dim resize with doorway clipping, save/load, Ctrl+S.
+- `src/editor/` — in-browser editor: room list sidebar, perimeter chrome for
+  doorway clicks, interior tile painting via full 1078-tile palette,
+  right-click to toggle walkable, dim resize with grid clipping, save/load,
+  Ctrl+S. Loads both new format and the prior (decorations + perimeter) format
+  via `normalizeRoom`.
 - `2d.html`, `3d.html` are stub pages only.
 
 ## Goals
@@ -70,7 +76,11 @@ Explicitly **not** goals for the prototype:
 | 3D room orientation| Free rotation (door types not needed)                     |
 | Room authoring     | Custom in-browser editor (built as part of the project)   |
 | Editor save path   | PUT to dev-only Vite middleware → writes `rooms/<id>.json`|
-| Decoration tiles   | In scope. Click-to-stamp sprites from a tile palette      |
+| Cell model         | Every interior cell stores a tile id + a walkable flag. No separate "floor" vs "decoration" concept |
+| Stored W × H       | INTERIOR dims only. Perimeter is editor chrome, not data  |
+| Perimeter at runtime | Zero-width: adjacent rooms share the perimeter at their seam. Walls only render once between two rooms |
+| Editor clicks      | Left-click interior = paint selected tile · right-click interior = toggle walkable · click perimeter chrome = toggle doorway |
+| Eraser             | Clear the selected tile (✕ button); painting with no selection sets the cell to null |
 | 2D art             | Kenney 1-bit pack, `colored_packed.png` tilesheet         |
 | 3D art             | Kenney modular-dungeon-kit + modular-space-kit            |
 | Static asset dir   | `asset/` (Vite `publicDir`), not `public/`                |
@@ -82,9 +92,10 @@ Explicitly **not** goals for the prototype:
 - **Room instance**: an instance of a template placed in an active maze. Multiple
   instances of the same template may exist in one maze (for example to close a
   loop).
-- **Doorway**: an opening in a room's wall. There is no physical door object;
-  the term "door" is shorthand for "doorway." Every doorway has a wall side
-  (N/S/E/W in 2D) and a position along that wall.
+- **Doorway**: an opening at the perimeter of a room. There is no physical
+  door object; the term "door" is shorthand for "doorway." Every doorway has a
+  wall side (N/S/E/W in 2D) and a position along that wall (in *interior*
+  coordinates, 0..width-1 for N/S or 0..height-1 for E/W).
 - **Connection**: a fixed 1-to-1 pairing between two doorways, decided at maze
   generation time. Walking through one side of a connection emerges from the
   other side.
@@ -93,9 +104,14 @@ Explicitly **not** goals for the prototype:
 - **Active visible set**: the rooms currently rendered for the player. Computed
   each frame from the player's position and visibility, bounded by a maximum
   recursion depth.
-- **Decoration tile**: a sprite stamped onto an interior floor cell of a room
-  template (chest, statue, plant, etc.). Purely visual; helps the player
-  recognise a room and form a mental map. Does not block movement.
+- **Tile**: a sprite id into the tilesheet, painted on a single interior cell.
+  Every cell can hold one tile (or `null` for "no tile"). Visual only — the
+  tile id does not imply walkability.
+- **Walkable flag**: per-cell boolean. `false` blocks player movement (used to
+  carve internal walls / corridors, e.g. a maze-inside-a-room).
+- **Editor perimeter chrome**: the 1-cell-thick frame rendered around the
+  interior grid in the editor *only*. Not part of the room data. Exists so
+  clicking the appropriate edge cell toggles a doorway on that side.
 
 ## Core Mechanic Details
 
@@ -122,36 +138,55 @@ authored orientation, and the connection rule is:
 In 3D, rooms can be rotated freely in world space without breaking the art, so
 this constraint does not apply — any door can pair with any door.
 
-### Room decorations
+### Perimeter has zero width at runtime
 
-Empty rectangular rooms all look the same. Decorations exist so the player can
-recognise rooms ("the one with the chest in the middle") and build a mental
-map of the topology, which is the whole point of the prototype.
+In the editor, the perimeter is drawn as a 1-cell-thick frame around the
+interior so the user has something concrete to click for doorway placement.
+**That frame is not part of the room data.** When two rooms are placed
+adjacent through a connected doorway in-game, their interiors butt directly
+against each other and share a single 0-width seam. The walls drawn at the
+seam are rendered by the renderer (Phase 2) from the perimeter rule —
+typically a single column/row of wall sprites between the two interiors,
+with the doorway tiles open.
+
+This means: doorway-position coordinates in the data are *interior*
+coordinates (0..width-1 for N/S, 0..height-1 for E/W), and a doorway at
+position `p` aligns interior cell `(p, 0)` of the north-side room with
+interior cell `(p_partner, height-1)` of the south-side room.
+
+### Tiles and walkability
+
+Every interior cell of a room template stores **one tile id** (or `null`) and
+**one walkable flag**. There is no separate concept of "floor" vs "wall" vs
+"decoration": each is just a tile id chosen by the author, plus a
+walkable/blocked flag. This is what makes both "decorated rooms" (image #5)
+and "internal corridors / mini-mazes" (image #7) expressible with one model.
 
 Rules:
 
-- A decoration is placed on a single interior floor cell of a room template.
-  No perimeter (walls/doorways) and no corners.
-- A cell holds at most one decoration. Placing on an occupied cell replaces.
-- Decorations are purely visual at prototype stage — no collision, no
-  interaction.
-- The tile index references `colored_packed.png` (see Asset Plan).
+- Storage uses two parallel 2D arrays, both indexed `[y][x]`:
+  - `tiles: (number | null)[][]` — `null` means no tile painted (the cell is
+    blank; the renderer is free to fall back to a default floor sprite).
+  - `walkable: boolean[][]` — default `true`; `false` blocks the player.
 - Schema:
   ```ts
-  interface DecorationDef {
-    x: number;       // tile coord, 0 <= x < width
-    y: number;       // tile coord, 0 <= y < height
-    tileId: number;  // index into the tileset (row * 49 + col)
+  interface RoomTemplate {
+    id: string;
+    width: number;          // INTERIOR width (1..MAX_ROOM_DIM)
+    height: number;         // INTERIOR height
+    tiles: (number | null)[][];
+    walkable: boolean[][];
+    doorways: DoorwayDef[]; // positions in interior coords
   }
   ```
-- Stored on `RoomTemplate.decorations: DecorationDef[]`.
+- A doorway is independent of the tile/walkable state of its perimeter chrome
+  cell — the chrome doesn't exist in data. Doorway position uses *interior*
+  coordinates: a north doorway at `position: 2` opens the wall above interior
+  cell `(2, 0)`.
+- No name field. The id is the only identifier.
 
-The editor exposes a *curated* palette of decoration tiles (not all 1078) from
-`src/core/tileset.ts`. Add to that catalog as new decorations are needed.
-
-For 3D later: decorations become small props (mesh instances) placed on the
-floor at the equivalent local coordinates. Mapping tile-index → 3D model is a
-Phase 7+ concern.
+For 3D later: the same tile-id-per-cell model maps to a mesh-per-tile
+catalog (Phase 7+).
 
 ## Project Structure
 
@@ -174,9 +209,8 @@ NonEuclideanMaze/
   src/
     core/                   # SHARED, renderer-agnostic
       doorway.ts            # types + helpers (coordinate convention here)
-      roomTemplate.ts       # RoomTemplate, validation
-      decoration.ts         # decoration tile def (Phase 1b)
-      tileset.ts            # tilesheet metadata + selectable tile catalog
+      roomTemplate.ts       # RoomTemplate, normalizeRoom, validation, resize
+      tileset.ts            # tilesheet metadata (URL, 49x22, pixel offsets)
       mazeGraph.ts          # graph (Phase 3)
       generator.ts          # maze gen algorithm (Phase 3)
       visibility.ts         # visible-set traversal (Phase 4)
@@ -270,8 +304,8 @@ sanity-check the design before adding more.
 | ----- | ------------------------------------------------------------------------ |
 | 0     | Vite + TS scaffold, multi-page setup, `core/` types                      |
 | 1a    | Room editor: doorway toggle, dim resize, save/load, validation           |
-| 1b    | Decoration palette + stamping in editor; tile catalog                    |
-| 1c    | Author ~20 room templates                                                |
+| 1b    | Per-cell tiles (left-click paint) + walkability (right-click); palette   |
+| 1c    | Author ~20 room templates (user; in progress)                            |
 | 2     | 2D renderer for a single room, free WASD movement, wall collision        |
 | 3     | Maze generator + multi-room navigation (instant teleport at doorways)    |
 | 4     | Portal rendering (clip-path recursion), see into adjacent rooms          |
@@ -304,12 +338,13 @@ URL root. CC0 license, downloaded from kenney.nl.
 - Path: `asset/kenney_modular-space-kit_1.0/` (alternate, sci-fi flavour)
 - Specific model selection happens at Phase 7.
 
-### Tile catalog (Phase 1b)
+### Tile palette (Phase 1b)
 
-`src/core/tileset.ts` exports a small *hand-picked* catalog of tile indices
-(into `colored_packed.png`) usable as decorations — chests, statues, plants,
-furniture, etc. We do not expose all 1078 tiles in the editor palette; we curate
-the ones that make sense as in-room landmarks. Add to the catalog as needed.
+`src/core/tileset.ts` exports the tilesheet metadata. The editor palette
+currently exposes **all 1078 tiles** in their source layout (49 cols × 22
+rows). No curation — the author picks any tile, including wall pieces, floor
+tiles, props, characters, etc. The author is responsible for making the
+result coherent.
 
 ## Open Questions / Decide Later
 
@@ -326,8 +361,13 @@ the ones that make sense as in-room landmarks. Add to the catalog as needed.
 
 - ~~Editor save mechanism~~ → dev-only Vite middleware PUT, writes to
   `rooms/<id>.json`. See `vite-plugins/roomsApi.ts`.
-- ~~Decoration tiles in or out of scope?~~ → **in scope**, needed so the player
-  can recognise rooms.
+- ~~Decoration tiles in or out of scope?~~ → **in scope** but no longer a
+  separate concept; subsumed into the per-cell tile id (Phase 1b restructure).
+- ~~Should rooms store a separate `name` field?~~ → no. The `id` is sufficient
+  for the prototype.
+- ~~Editor "tool modes" for paint/erase/walkable?~~ → no, replaced by
+  context-sensitive clicks (left/right-click on interior, click on perimeter
+  for doorway).
 
 ## Out of Scope (for prototype)
 

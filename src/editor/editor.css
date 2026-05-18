@@ -170,23 +170,39 @@ button.danger:hover { background: #3a1f1f; }
   justify-content: center;
   font-size: 10px;
   color: var(--muted);
+  position: relative;
 }
-.cell.wall { background: var(--wall); cursor: pointer; }
-.cell.wall:hover { background: var(--door-hover); }
-.cell.door { background: var(--door); cursor: pointer; color: #15171c; font-weight: 600; }
-.cell.door:hover { background: #9bc1ff; }
-.cell.corner { background: var(--corner); cursor: not-allowed; }
-.cell.interior { cursor: default; }
-.cell.interior.tool-place { cursor: copy; }
-.cell.interior.tool-erase { cursor: not-allowed; }
-.cell.interior.tool-erase.decorated { cursor: pointer; }
-.cell.decorated {
-  background-color: var(--floor);
+/* Editor-chrome perimeter cells (not part of room data). */
+.cell.perim-wall { background: var(--wall); cursor: pointer; }
+.cell.perim-wall:hover { background: var(--door-hover); }
+.cell.perim-door { background: var(--door); cursor: pointer; color: #15171c; font-weight: 600; }
+.cell.perim-door:hover { background: #9bc1ff; }
+.cell.perim-corner { background: var(--corner); cursor: not-allowed; }
+
+/* Interior data cells. */
+.cell.interior { cursor: crosshair; background: var(--floor); }
+.cell.interior.blocked { background: var(--wall-edge); }
+.cell.interior.has-tile {
   background-image: var(--tileset-url);
   background-repeat: no-repeat;
   /* Cell size 36px, source tile 16px → scale 2.25x */
   background-size: calc(49 * 36px) calc(22 * 36px);
   image-rendering: pixelated;
+}
+.cell.interior.blocked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(217, 107, 107, 0.18) 0,
+    rgba(217, 107, 107, 0.18) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+  outline: 1px solid rgba(217, 107, 107, 0.6);
+  outline-offset: -2px;
 }
 .cell .label { font-size: 9px; }
 

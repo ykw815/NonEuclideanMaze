@@ -23,12 +23,8 @@
             <input id="room-id" type="text" disabled />
           </label>
           <label>
-            Name
-            <input id="room-name" type="text" placeholder="Room name" />
-          </label>
-          <label>
             W
-            <input id="room-w" type="number" min="3" max="24" value="6" />
+            <input id="room-w" type="number" min="3" max="24" value="5" />
           </label>
           <label>
             H
@@ -42,14 +38,17 @@
 
         <div class="tool-row">
           <div class="tool-group">
-            <span class="tool-label">Tool</span>
-            <button id="btn-tool-place" class="tool-btn active" data-tool="place">Place tile</button>
-            <button id="btn-tool-erase" class="tool-btn" data-tool="erase">Erase</button>
+            <span class="tool-label">Selected tile</span>
+            <div id="selected-tile" class="tile-thumb empty" title="No tile selected"></div>
+            <span id="selected-tile-id" class="muted">none</span>
+            <button id="btn-clear-selection" title="Clear selection (paint = erase)">✕</button>
           </div>
           <div class="tool-group">
-            <span class="tool-label">Selected</span>
-            <div id="selected-tile" class="tile-thumb" title="No tile selected"></div>
-            <span id="selected-tile-id" class="muted">none</span>
+            <span class="tool-label">Cell rules</span>
+            <span class="muted">
+              left-click interior = paint &middot; right-click interior = toggle
+              walkable &middot; click perimeter = toggle doorway
+            </span>
           </div>
         </div>
 
@@ -60,14 +59,14 @@
         <div class="palette-wrap">
           <div class="palette-header">
             <span class="tool-label">Tile palette (colored_packed.png)</span>
-            <span class="muted">click a tile to select, then click an interior floor cell to stamp</span>
+            <span class="muted">click a tile to select; click ✕ above to clear selection (then paint = erase)</span>
           </div>
           <div id="palette" class="palette"></div>
         </div>
 
         <div class="hint">
-          Perimeter (non-corner) cells toggle doorways. Interior cells accept
-          decoration tiles when the "Place tile" tool is active.
+          The perimeter frame is editor chrome only — the room data is the
+          interior W × H grid. Adjacent rooms share the perimeter at runtime.
         </div>
       </main>
 
