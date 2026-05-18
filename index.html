@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Non-Euclidean Maze — Prototype</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #15171c;
+        color: #e6e6e6;
+      }
+      main {
+        max-width: 540px;
+        padding: 32px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 26px;
+      }
+      p {
+        color: #9aa2ad;
+        margin: 0 0 24px;
+        line-height: 1.5;
+      }
+      nav {
+        display: grid;
+        gap: 12px;
+      }
+      a.tile {
+        display: block;
+        padding: 16px 20px;
+        background: #1f232b;
+        border: 1px solid #2c313b;
+        border-radius: 8px;
+        color: #e6e6e6;
+        text-decoration: none;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      a.tile:hover {
+        background: #262b35;
+        border-color: #3a4150;
+      }
+      a.tile strong {
+        display: block;
+        font-size: 16px;
+        margin-bottom: 4px;
+      }
+      a.tile span {
+        color: #9aa2ad;
+        font-size: 13px;
+      }
+      a.disabled {
+        opacity: 0.45;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Non-Euclidean Maze</h1>
+      <p>Prototype. Pick a surface below.</p>
+      <nav>
+        <a class="tile" href="/editor.html">
+          <strong>Room editor</strong>
+          <span>Author room templates (Phase 1).</span>
+        </a>
+        <a class="tile disabled" href="/2d.html">
+          <strong>2D top-down</strong>
+          <span>Not implemented yet (Phase 2+).</span>
+        </a>
+        <a class="tile disabled" href="/3d.html">
+          <strong>3D first-person</strong>
+          <span>Not implemented yet (Phase 7+).</span>
+        </a>
+      </nav>
+    </main>
+  </body>
+</html>

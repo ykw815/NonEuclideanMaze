@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Room Editor — Non-Euclidean Maze</title>
+    <link rel="stylesheet" href="/src/editor/editor.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="rooms">
+        <header>
+          <h2>Rooms</h2>
+          <button id="btn-new" title="New room">+</button>
+        </header>
+        <ul id="room-list"></ul>
+      </aside>
+
+      <main class="workspace">
+        <div class="toolbar">
+          <label>
+            ID
+            <input id="room-id" type="text" disabled />
+          </label>
+          <label>
+            Name
+            <input id="room-name" type="text" placeholder="Room name" />
+          </label>
+          <label>
+            W
+            <input id="room-w" type="number" min="3" max="24" value="6" />
+          </label>
+          <label>
+            H
+            <input id="room-h" type="number" min="3" max="24" value="5" />
+          </label>
+          <button id="btn-save">Save</button>
+          <button id="btn-duplicate">Duplicate</button>
+          <button id="btn-delete" class="danger">Delete</button>
+          <span id="status"></span>
+        </div>
+
+        <div class="grid-wrap">
+          <div id="grid"></div>
+        </div>
+
+        <div class="hint">
+          Click a non-corner perimeter cell to toggle a doorway. Floor tiles are
+          inert. Interior decoration is not in scope for the prototype.
+        </div>
+      </main>
+
+      <aside class="info">
+        <h2>Validation</h2>
+        <ul id="issues"></ul>
+        <h2>Summary</h2>
+        <ul id="summary"></ul>
+        <h2>Help</h2>
+        <ul class="help">
+          <li>Doorways are typed by wall side: N (top), S (bottom), E (right), W (left).</li>
+          <li>Maze pairing rule: N ↔ S, E ↔ W. Aim for a balanced mix per room.</li>
+          <li>Corner cells can never be doorways (they belong to two walls).</li>
+          <li>Saves write to <code>rooms/&lt;id&gt;.json</code> on the dev server.</li>
+        </ul>
+      </aside>
+    </div>
+    <script type="module" src="/src/editor/main.ts"></script>
+  </body>
+</html>

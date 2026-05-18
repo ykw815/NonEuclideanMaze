@@ -1,0 +1,54 @@
+I want to make a prototype game about navigate in a non-educlidean maze. I am consider should I include
+  this mechanism in a larger game. So I want to implement this mechanism in a small scale prototype to
+  see how it work and feel first. Also for decide 2D(Top down) or 3D(First person view) is better. Since
+  this is just a prototype so no limit what architecture/tech should use but I am thinking web based with
+  implemented in a single project or 2 different projects depend on which is easier.                       
+  I only get a simple idea on this. I am not total clear about how to or the best way to make this work.   
+  So please ask me or discuss together if anything unclear or may have better way.                         
+  The main mechanism is: The maze is built by a set of pre defined rooms. Each room have 2 or more doors.  
+  On creation of the maze, it choose a sub set of the rooms from the pool, like 20 of 30 total rooms. Then 
+   generate a connect map for all doors randomly. 1 to 1, fixed after generation phrase.                   
+  By this way it is impossible to place all rooms in physical world. This is the non-educlidean part be.   
+  So we won't render all the rooms, we only render the rooms that play can see.                            
+  For 3D it will be in frist person view. For top down 2D we fix the player in screen center. We create a  
+  invisable bounding box in each door position. if this bounding box can see by player, we render the room 
+   behind. In some case the doors may form a line in make a loop, in this case we need copy both rooms and 
+   may be player model to render correctly. Sure that will be a max limit that to be render to prevent     
+  crush or OOM. And to let this be done in top down 2D, we will need a line of sight system. Something     
+  like this:[Image #2], but total dark if out of sight. Should be able to done by a circle of raycast from 
+   player and make a black mask.                                                                           
+  There will be some task/goal let player to done to force it naviagte the maze and maybe have a map in    
+  their mind. e.g. push a series of button in order within limit of time to open a exit door. Also some    
+  tools to help them naviagte like a spray can to let them leave marks on wall and floor. But let focus on 
+   the basic maze first. Those can be done later.                                                         
+  That all I have in mind. Not sure if this clear to you or may be a bit chaotic. Please help me tidy this 
+   up and make a plan and write to CLAUDE.md for you reference later during implemention. Ask me if any    
+  problem exist or anything not clear. 
+
+
+  Ya, agree with all your plan. Let done 2D first, then 3D version. All room in Rectangular. WASD+mouse
+  free movement. In a single project. Just want to discuss something: 1. Do we need render to texture in 
+  3D? My initial thought is just place the room need to render in where it should be(clone it if a loop 
+  formed) should be ok? As all rooms be rectangular so no overlap should be? or render to texture is 
+  easier? 2. For 2D player in doorway, just draw both rooms before player sprite should be ok? 
+
+  Ya, agree with all your plan. Let done 2D first, then 3D version. All room in Rectangular. WASD+mouse    
+  free movement. In a single project. Just want to discuss something:                                      
+  1. Do we need render to texture in 3D? My initial thought is just place the room need to render in where 
+   it should be(clone it if a loop formed) should be ok? As all rooms be rectangular so no overlap should  
+  be? or render to texture is easier?                                                                      
+  2. For 2D player in doorway, just draw both rooms before player sprite should be ok?                     
+  3. I want rooms look more consistent in 2D, so I don't want room be rotated. ie. A room with a box on    
+  left side won't be rotate to on right side after re-enter the room. Not only for a consistent look,      
+  because I think I will use common tileset for 2D, like this one [Image #4], player can see the wall of   
+  top side. Rotating will be difficult to calculate how to render other wall. So fix ratete should be      
+  better. In this way we need make sure left door pair to right door. Top and down also. (BTW, I use       
+  "door" just for easier discuss. Actually all rooms are connect smoothly via doorway, no actual door      
+  exist.) It will be difficult to random/choose a set of room that all doors connectted. Then we can block 
+   some door that can't be connect to others. Just make sure the final graph is a single full graph, no    
+  isolated island. Maybe random a few more times to get the max connected door result on generating? Or    
+  any algorithm can maximun to connection? Should be no such problem in 3D, just rotate the room in 3D     
+  version.                                                                                                 
+  4. Maybe we need a room designer first to let me prepare the per-defined rooms for you. Let make 2D      
+  version first. As point 3, I think we will use normal top down tileset for 2D. and maybe Kenney asset    
+  for 3D, I think you know him?
