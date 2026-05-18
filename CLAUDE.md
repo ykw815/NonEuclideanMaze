@@ -1,5 +1,12 @@
 # Non-Euclidean Maze Prototype
 
+> **Working agreement (read first):** this file is the durable plan. Whenever a
+> decision changes, a scope item moves in or out, a phase finishes, or anything
+> non-trivial about structure shifts, update this file in the same change. The
+> goal is that any future session (after context compaction or a fresh start)
+> can read CLAUDE.md and pick up without losing context. Commit the doc update
+> with the code change that triggered it.
+
 ## Concept
 
 A maze whose topology cannot be embedded in flat space. The maze is built from a
@@ -16,6 +23,23 @@ Two renderers are planned for the same underlying logic:
 
 The point of the prototype is to evaluate how the mechanic *feels* in each form
 and decide whether to include it in a larger game, and if so, which view.
+
+## Current Status
+
+| Phase | State        | Notes                                                  |
+| ----- | ------------ | ------------------------------------------------------ |
+| 0     | ✅ done      | TS + Vite scaffold, multi-page setup, core types       |
+| 1     | 🟡 in progress | Room editor: doorways done; decoration tiles next     |
+| 2+    | ⬜ not started |                                                       |
+
+What exists today:
+
+- `src/core/doorway.ts`, `src/core/roomTemplate.ts` — data model + validation.
+- `vite-plugins/roomsApi.ts` — dev-only `GET/PUT/DELETE /api/rooms[/:id]`
+  writing to `rooms/*.json`.
+- `src/editor/` — in-browser editor: room list sidebar, grid view, click to
+  toggle doorways, dim resize with doorway clipping, save/load, Ctrl+S.
+- `2d.html`, `3d.html` are stub pages only.
 
 ## Goals
 
@@ -45,8 +69,11 @@ Explicitly **not** goals for the prototype:
 | 2D room orientation| Fixed (no rotation); doors are typed N/S/E/W              |
 | 3D room orientation| Free rotation (door types not needed)                     |
 | Room authoring     | Custom in-browser editor (built as part of the project)   |
-| 2D art             | Top-down pixel-art tileset (Kenney or similar)            |
-| 3D art             | Kenney low-poly dungeon assets                            |
+| Editor save path   | PUT to dev-only Vite middleware → writes `rooms/<id>.json`|
+| Decoration tiles   | In scope. Click-to-stamp sprites from a tile palette      |
+| 2D art             | Kenney 1-bit pack, `colored_packed.png` tilesheet         |
+| 3D art             | Kenney modular-dungeon-kit + modular-space-kit            |
+| Static asset dir   | `asset/` (Vite `publicDir`), not `public/`                |
 
 ## Glossary
 
@@ -66,6 +93,9 @@ Explicitly **not** goals for the prototype:
 - **Active visible set**: the rooms currently rendered for the player. Computed
   each frame from the player's position and visibility, bounded by a maximum
   recursion depth.
+- **Decoration tile**: a sprite stamped onto an interior floor cell of a room
+  template (chest, statue, plant, etc.). Purely visual; helps the player
+  recognise a room and form a mental map. Does not block movement.
 
 ## Core Mechanic Details
 
@@ -92,48 +122,78 @@ authored orientation, and the connection rule is:
 In 3D, rooms can be rotated freely in world space without breaking the art, so
 this constraint does not apply — any door can pair with any door.
 
+### Room decorations
+
+Empty rectangular rooms all look the same. Decorations exist so the player can
+recognise rooms ("the one with the chest in the middle") and build a mental
+map of the topology, which is the whole point of the prototype.
+
+Rules:
+
+- A decoration is placed on a single interior floor cell of a room template.
+  No perimeter (walls/doorways) and no corners.
+- A cell holds at most one decoration. Placing on an occupied cell replaces.
+- Decorations are purely visual at prototype stage — no collision, no
+  interaction.
+- The tile index references `colored_packed.png` (see Asset Plan).
+- Schema:
+  ```ts
+  interface DecorationDef {
+    x: number;       // tile coord, 0 <= x < width
+    y: number;       // tile coord, 0 <= y < height
+    tileId: number;  // index into the tileset (row * 49 + col)
+  }
+  ```
+- Stored on `RoomTemplate.decorations: DecorationDef[]`.
+
+The editor exposes a *curated* palette of decoration tiles (not all 1078) from
+`src/core/tileset.ts`. Add to that catalog as new decorations are needed.
+
+For 3D later: decorations become small props (mesh instances) placed on the
+floor at the equivalent local coordinates. Mapping tile-index → 3D model is a
+Phase 7+ concern.
+
 ## Project Structure
 
 ```
 NonEuclideanMaze/
   CLAUDE.md
   package.json
-  vite.config.ts
   tsconfig.json
-  index.html               # landing page; links to 2D, 3D, editor
-  public/
-    assets/                # tilesets, models, sprites
+  vite.config.ts            # multi-page build; publicDir: 'asset'
+  vite-plugins/
+    roomsApi.ts             # dev-only API → rooms/*.json
+  index.html                # landing page; links to editor / 2D / 3D
+  editor.html               # room editor page
+  2d.html                   # 2D renderer page (stub today)
+  3d.html                   # 3D renderer page (stub today)
+  asset/                    # Vite publicDir (served at URL root)
+    kenney_1-bit-pack/                 # 2D tileset (in use)
+    kenney_modular-dungeon-kit_1.0/    # 3D (deferred until Phase 7)
+    kenney_modular-space-kit_1.0/      # 3D (deferred until Phase 7)
   src/
-    core/                  # SHARED logic, renderer-agnostic
-      roomTemplate.ts      # template data type + loading
-      doorway.ts           # doorway type + helpers
-      mazeGraph.ts         # graph data structures
-      generator.ts         # maze generation algorithm
-      visibility.ts        # which rooms are visible from where (shared rules)
-      player.ts            # player state, movement, doorway-crossing logic
-    render2d/              # 2D renderer
-      main.ts              # entry point
-      canvas.ts            # canvas setup, game loop
-      drawRoom.ts          # tile rendering for one room
-      portalDraw.ts        # recursive portal rendering with clip paths
-      lineOfSight.ts       # raycast circle, dark mask overlay
-      input.ts             # WASD + mouse
-    render3d/              # 3D renderer (Phase 6+)
-      main.ts
-      ...
-    editor/                # in-browser room designer
-      main.ts
-      palette.ts           # tile picker
-      grid.ts              # paint/erase
-      doorTool.ts          # mark doorways with side/position
-      io.ts                # save/load JSON
-  rooms/                   # authored room templates (JSON)
-    starter.json
-    ...
+    core/                   # SHARED, renderer-agnostic
+      doorway.ts            # types + helpers (coordinate convention here)
+      roomTemplate.ts       # RoomTemplate, validation
+      decoration.ts         # decoration tile def (Phase 1b)
+      tileset.ts            # tilesheet metadata + selectable tile catalog
+      mazeGraph.ts          # graph (Phase 3)
+      generator.ts          # maze gen algorithm (Phase 3)
+      visibility.ts         # visible-set traversal (Phase 4)
+      player.ts             # state, movement, doorway crossing (Phase 2+)
+    editor/                 # in-browser room designer
+      main.ts               # entry; wires DOM, manages state
+      editor.css            # styling
+    render2d/               # 2D renderer (Phase 2+)
+      main.ts               # entry (stub today)
+    render3d/               # 3D renderer (Phase 7+)
+      main.ts               # entry (stub today)
+  rooms/                    # authored room templates (JSON)
+    *.json
 ```
 
-Three top-level entry pages (`/index.html` with links), so we can open the 2D
-prototype, the 3D prototype, and the editor independently via Vite's dev server.
+Multi-page setup: each HTML at root is a separate Vite entry, sharing
+`src/core/` modules. Open the editor, 2D, and 3D pages independently.
 
 ## Maze Generation Algorithm (2D)
 
@@ -208,8 +268,10 @@ sanity-check the design before adding more.
 
 | Phase | Output                                                                   |
 | ----- | ------------------------------------------------------------------------ |
-| 0     | Vite + TS project skeleton, `core/` types, one hand-written room JSON    |
-| 1     | In-browser room editor: paint tiles, mark doors, save/load JSON          |
+| 0     | Vite + TS scaffold, multi-page setup, `core/` types                      |
+| 1a    | Room editor: doorway toggle, dim resize, save/load, validation           |
+| 1b    | Decoration palette + stamping in editor; tile catalog                    |
+| 1c    | Author ~20 room templates                                                |
 | 2     | 2D renderer for a single room, free WASD movement, wall collision        |
 | 3     | Maze generator + multi-room navigation (instant teleport at doorways)    |
 | 4     | Portal rendering (clip-path recursion), see into adjacent rooms          |
@@ -221,12 +283,33 @@ sanity-check the design before adding more.
 
 ## Asset Plan
 
-- **2D**: Kenney "Tiny Dungeon" or "Roguelike Pack" (top-down pixel art). Floor,
-  wall (typed by side), door/passage tiles. CC0 license.
-- **3D**: Kenney "Mini Dungeon" or similar low-poly pack. Wall, floor, ceiling,
-  doorframe models. CC0.
-- All assets go in `public/assets/`. Editor will read tile metadata from a
-  manifest JSON we author alongside.
+All assets live under `asset/` (which is Vite's `publicDir`) and are served at
+URL root. CC0 license, downloaded from kenney.nl.
+
+### 2D — Kenney 1-bit pack
+
+- Path: `asset/kenney_1-bit-pack/`
+- Tilesheet in use: `Tilesheet/colored_packed.png`
+- Dimensions: **784 × 352 px**, tiles **16 × 16 px**, **no padding** (packed).
+- Layout: **49 columns × 22 rows = 1078 tiles**. Address a tile by
+  `(col, row)`; pixel offset is `(col * 16, row * 16)`.
+- Note: `Tilesheet.txt` describes the *unpacked* sheet (1px gap). We use the
+  packed variant — different math.
+- Other variants (`monochrome*`, `colored*` unpacked, `*-transparent_*`) are
+  ignored unless we have a specific reason to switch.
+
+### 3D — Kenney modular kits (deferred until Phase 7)
+
+- Path: `asset/kenney_modular-dungeon-kit_1.0/` (primary, dungeon flavour)
+- Path: `asset/kenney_modular-space-kit_1.0/` (alternate, sci-fi flavour)
+- Specific model selection happens at Phase 7.
+
+### Tile catalog (Phase 1b)
+
+`src/core/tileset.ts` exports a small *hand-picked* catalog of tile indices
+(into `colored_packed.png`) usable as decorations — chests, statues, plants,
+furniture, etc. We do not expose all 1078 tiles in the editor palette; we curate
+the ones that make sense as in-room landmarks. Add to the catalog as needed.
 
 ## Open Questions / Decide Later
 
@@ -236,9 +319,15 @@ sanity-check the design before adding more.
 - Player collision shape (circle? small square?) — start with a circle.
 - Whether to allow multiple instances of the same template in one maze — yes for
   now (helps balance door counts), can revisit.
-- Whether the editor saves to disk via the Vite dev server's filesystem (needs
-  a tiny dev-only endpoint) or downloads JSON files for the user to drop into
-  `rooms/`. Decide in Phase 1.
+- Tile catalog: which subset of the 1078 tiles in `colored_packed.png` is worth
+  curating for the editor palette. Start small, grow as needed.
+
+### Resolved
+
+- ~~Editor save mechanism~~ → dev-only Vite middleware PUT, writes to
+  `rooms/<id>.json`. See `vite-plugins/roomsApi.ts`.
+- ~~Decoration tiles in or out of scope?~~ → **in scope**, needed so the player
+  can recognise rooms.
 
 ## Out of Scope (for prototype)
 
