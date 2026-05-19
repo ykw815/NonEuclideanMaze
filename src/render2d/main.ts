@@ -213,83 +213,68 @@ function buildFrustum(
   return path;
 }
 
-// Where does the line from (px,py) to (qx,qy) first enter the axis-aligned
-// rect [0,W] x [0,H]? Returns null if (px,py) is already inside (or if no
-// crossing is found). Used for LOS-pruning: a doorway in a partner room is
-// only "visible" if the line from the player enters that room through the
-// incoming doorway — anywhere else and the line hits the room's outer wall.
-//
-// Non-walkable interior tiles (pillars, candles, pits) DO NOT block LOS —
-// only the room's outer perimeter does. If we want some tiles to occlude
-// later, we'll add a separate `transparent` flag rather than overloading
-// walkability.
-interface RectEntry { t: number; x: number; y: number; side: DoorSide; }
-function lineRectEntry(
-  px: number, py: number,
-  qx: number, qy: number,
-  W: number, H: number,
-): RectEntry | null {
-  const startInside = px >= 0 && px <= W && py >= 0 && py <= H;
-  if (startInside) return null;
-  const dx = qx - px;
-  const dy = qy - py;
-  let best: RectEntry | null = null;
-  const consider = (t: number, x: number, y: number, side: DoorSide): void => {
-    if (t <= 0 || t > 1) return;
-    if (best && t >= best.t) return;
-    best = { t, x, y, side };
-  };
-  if (Math.abs(dy) > 1e-9) {
-    let t = -py / dy;        let x = px + t * dx;
-    if (x >= 0 && x <= W) consider(t, x, 0, 'N');
-    t = (H - py) / dy;       x = px + t * dx;
-    if (x >= 0 && x <= W) consider(t, x, H, 'S');
-  }
-  if (Math.abs(dx) > 1e-9) {
-    let t = -px / dx;        let y = py + t * dy;
-    if (y >= 0 && y <= H) consider(t, 0, y, 'W');
-    t = (W - px) / dx;       y = py + t * dy;
-    if (y >= 0 && y <= H) consider(t, W, y, 'E');
-  }
-  return best;
+// A doorway segment in world coordinates — used to assemble the chain of
+// portals a recursion path has crossed.
+interface ChainSeg { ax: number; ay: number; bx: number; by: number; }
+
+// Standard 2D segment-segment intersection. Returns true iff the two open
+// segments cross (endpoints touching counts as crossing).
+function segmentsIntersect(
+  px: number, py: number, sx: number, sy: number,
+  ax: number, ay: number, bx: number, by: number,
+): boolean {
+  const d1x = sx - px, d1y = sy - py;
+  const d2x = bx - ax, d2y = by - ay;
+  const denom = d1x * d2y - d1y * d2x;
+  if (Math.abs(denom) < 1e-9) return false; // parallel
+  const t1 = ((ax - px) * d2y - (ay - py) * d2x) / denom;
+  const t2 = ((ax - px) * d1y - (ay - py) * d1x) / denom;
+  return t1 >= 0 && t1 <= 1 && t2 >= 0 && t2 <= 1;
 }
 
-// Is doorway `door` reachable from the player by a straight line that enters
-// this room through the incoming doorway `incoming`? Sampled along the door.
-// At depth 0 there is no incoming doorway and the player is inside the room,
-// so visibility is trivially true.
+// LOS-pruning visibility test. A candidate doorway at depth N is visible iff
+// the straight line from the player (world coords) to any sample on it
+// (world coords) crosses EVERY doorway segment in the chain we recursed
+// through. The chain has one entry per portal we've crossed (length N at
+// depth N); an empty chain at depth 0 means the player is inside the
+// rendered room and every open doorway is trivially visible.
+//
+// Non-walkable interior tiles (pillars, candles, pits) DO NOT block LOS —
+// only the room's outer walls (which are exactly the doorway segments we
+// require to be crossed) matter. If we ever want some interior cells to
+// occlude as well, we'll add a separate `transparent` per cell rather than
+// overloading walkability.
 function isDoorwayVisible(
   room: RoomTemplate,
   door: DoorwayDef,
-  lpx: number, lpy: number,
-  incoming: DoorwayDef | null,
+  originX: number, originY: number,
+  px: number, py: number,
+  chain: readonly ChainSeg[],
   // Debug-only side-channel; pass an array to collect sample results.
   collect?: { x: number; y: number; visible: boolean }[],
 ): boolean {
-  if (!incoming) return true;
+  if (chain.length === 0) return true;
   const INSIDE = 0.5;
   let anyVisible = false;
   for (let i = 0; i < LOS_SAMPLES_PER_DOORWAY; i++) {
     const t = (i + 0.5) / LOS_SAMPLES_PER_DOORWAY;
-    let sx = 0, sy = 0;
+    let sxL = 0, syL = 0;
     switch (door.side) {
-      case 'N': sx = door.position + t * door.width; sy = INSIDE; break;
-      case 'S': sx = door.position + t * door.width; sy = room.height - INSIDE; break;
-      case 'W': sx = INSIDE; sy = door.position + t * door.width; break;
-      case 'E': sx = room.width - INSIDE; sy = door.position + t * door.width; break;
+      case 'N': sxL = door.position + t * door.width; syL = INSIDE; break;
+      case 'S': sxL = door.position + t * door.width; syL = room.height - INSIDE; break;
+      case 'W': sxL = INSIDE; syL = door.position + t * door.width; break;
+      case 'E': sxL = room.width - INSIDE; syL = door.position + t * door.width; break;
     }
-    const entry = lineRectEntry(lpx, lpy, sx, sy, room.width, room.height);
-    let visible: boolean;
-    if (!entry) {
-      // Player_local is inside this room — non-Euclidean overlap. Treat as visible.
-      visible = true;
-    } else if (entry.side !== incoming.side) {
-      visible = false;
-    } else {
-      const pos = (entry.side === 'N' || entry.side === 'S') ? entry.x : entry.y;
-      visible = pos >= incoming.position && pos <= incoming.position + incoming.width;
+    const sxw = originX + sxL;
+    const syw = originY + syL;
+    let visible = true;
+    for (const c of chain) {
+      if (!segmentsIntersect(px, py, sxw, syw, c.ax, c.ay, c.bx, c.by)) {
+        visible = false;
+        break;
+      }
     }
-    if (collect) collect.push({ x: sx, y: sy, visible });
+    if (collect) collect.push({ x: sxL, y: syL, visible });
     if (visible) anyVisible = true;
   }
   return anyVisible;
@@ -395,6 +380,7 @@ function renderMazeRecursive(
   originY: number,
   depth: number,
   fromDoor: DoorwayDef | null,
+  chain: readonly ChainSeg[],
 ): void {
   const inst = roomById(maze, roomId);
   if (!inst) return;
@@ -406,12 +392,6 @@ function renderMazeRecursive(
     state.debugInfo.rooms.push({ originX, originY, W: room.width, H: room.height, depth, roomId });
   }
 
-  // Player in this room's local coords. At depth 0 this is the player's
-  // actual cell-space position; deeper levels treat it as the player's
-  // *apparent* position from this room's POV.
-  const lpx = state.player.x - originX;
-  const lpy = state.player.y - originY;
-
   // Recurse FIRST (children draw before this room), then drawRoomAt this room
   // on top — post-order rendering keeps shallower rooms in front of deeper
   // ones when non-Euclidean placement makes their world bounds overlap.
@@ -421,7 +401,9 @@ function renderMazeRecursive(
 
       const samples: { x: number; y: number; visible: boolean }[] | undefined =
         state.debug ? [] : undefined;
-      const visible = isDoorwayVisible(room, d, lpx, lpy, fromDoor, samples);
+      const visible = isDoorwayVisible(
+        room, d, originX, originY, state.player.x, state.player.y, chain, samples,
+      );
       if (state.debug && samples) {
         for (const s of samples) state.debugInfo.samples.push({
           x: originX + s.x, y: originY + s.y, visible: s.visible, depth: depth + 1,
@@ -441,7 +423,6 @@ function renderMazeRecursive(
       const frustum = buildFrustum(d, room, originX, originY, state.player.x, state.player.y, ca, cb);
 
       if (state.debug) {
-        // Stash an approximation of the frustum (apex + far corners).
         const apx = state.player.x, apy = state.player.y;
         const dax = ca.x - apx, day = ca.y - apy;
         const dbx = cb.x - apx, dby = cb.y - apy;
@@ -455,12 +436,16 @@ function renderMazeRecursive(
         });
       }
 
+      // Extend the chain with this doorway's world segment for the deeper
+      // visibility check.
+      const newChain: ChainSeg[] = [...chain, { ax: ca.x, ay: ca.y, bx: cb.x, by: cb.y }];
+
       ctx.save();
       ctx.clip(frustum);
       renderMazeRecursive(
         ctx, maze, partner.roomId,
         originX + off.tx, originY + off.ty,
-        depth + 1, partnerDoor,
+        depth + 1, partnerDoor, newChain,
       );
       ctx.restore();
     }
@@ -469,6 +454,22 @@ function renderMazeRecursive(
   // Draw THIS room on top of anything its children drew. The active clip
   // (this room's incoming frustum, if any) is still in effect.
   drawRoomAt(ctx, room, open, blocked, originX, originY);
+
+  // If this room is the player's actual current room and we got here via a
+  // loop in the maze graph (depth > 0), render the player sprite at the
+  // looped instance too — gives the "I can see myself" effect. The active
+  // frustum clip crops it to the visible-through-portals region.
+  if (depth > 0 && roomId === state.player.currentRoomId) {
+    drawPlayerSprite(ctx, originX + state.player.x, originY + state.player.y);
+  }
+}
+
+function drawPlayerSprite(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  const tt = state.tilesetTransparent;
+  if (!tt.complete || tt.naturalWidth === 0) return;
+  const { x: sx, y: sy } = tilePixelOffset(PLAYER_SPRITE_ID);
+  const size = PLAYER_SPRITE_SIZE;
+  ctx.drawImage(tt, sx, sy, TILE_SIZE, TILE_SIZE, x - size / 2, y - size / 2, size, size);
 }
 
 function render(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): void {
@@ -491,19 +492,11 @@ function render(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): void 
     const room = state.mode.room;
     drawRoomAt(ctx, room, [], room.doorways, 0, 0);
   } else {
-    renderMazeRecursive(ctx, state.mode.maze, state.player.currentRoomId, 0, 0, 0, null);
+    renderMazeRecursive(ctx, state.mode.maze, state.player.currentRoomId, 0, 0, 0, null, []);
   }
 
-  // Player sprite (always on top, unclipped).
-  const tt = state.tilesetTransparent;
-  if (tt.complete && tt.naturalWidth > 0) {
-    const { x: sx, y: sy } = tilePixelOffset(PLAYER_SPRITE_ID);
-    const size = PLAYER_SPRITE_SIZE;
-    ctx.drawImage(
-      tt, sx, sy, TILE_SIZE, TILE_SIZE,
-      player.x - size / 2, player.y - size / 2, size, size,
-    );
-  }
+  // Player sprite at the player's actual position (always on top, unclipped).
+  drawPlayerSprite(ctx, player.x, player.y);
 
   if (state.debug) drawDebugOverlay(ctx);
 }

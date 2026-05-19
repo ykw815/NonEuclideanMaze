@@ -317,18 +317,19 @@ Notes:
   triangle stays non-degenerate when the player is right at the threshold.
   We skip the doorway we entered through at each level so a straight
   corridor doesn't recurse back.
-- Phase 5 LOS-pruned recursion: at each level (depth ≥ 1), before recursing
-  through a candidate doorway D, we sample points just inside D and check
-  whether the straight line from the player's local position to each
-  sample enters this room through the *incoming* doorway (the partner we
-  recursed in via). If no sample enters through the incoming doorway, every
-  ray hits the room's outer wall first and D is skipped — no frustum clip,
-  no partner draw. **Non-walkable interior cells DO NOT occlude LOS** (a
-  pillar, a candle or a pit can be stood on/around but is visually
-  see-through); if we later need some tiles to block sight we'll add a
-  separate `transparent: boolean` per cell rather than overloading
-  walkability. At depth 0 the player is inside the current room, so LOS is
-  trivially true and every open doorway is recursed.
+- Phase 5 LOS-pruned recursion: each recursion call carries a `chain` of
+  the doorway segments (in world coords) it has crossed — one per portal
+  back to the player's room. Before recursing through a candidate doorway
+  D at depth N, we sample points just inside D in world coords and ask:
+  does the straight line from the player to each sample cross **every**
+  segment in the chain? If no sample's line crosses every segment, the
+  candidate is pruned. The chain has length 0 at depth 0 (player is in
+  the room, every open doorway is trivially visible). **Non-walkable
+  interior cells DO NOT occlude LOS** (a pillar, a candle or a pit can be
+  stood on/around but is visually see-through); only the room's outer
+  walls — which are exactly the segments in the chain — block sight. If
+  we later need some interior tiles to block sight we'll add a separate
+  `transparent: boolean` per cell rather than overloading walkability.
 - Rendering is **post-order DFS**: each recursive call draws its children
   first (deeper rooms paint first, with their own frustum clips), then
   finally calls `drawRoomAt` on the current room. This guarantees back-to-
@@ -339,6 +340,12 @@ Notes:
 - Player collision radius is 0.02 tiles (~1 pixel) so single-tile doorways
   never feel like a squeeze; the on-screen sprite is rendered at ~1 tile
   regardless.
+- **Seeing yourself in a loop**: when the maze graph forms a loop and the
+  portal recursion lands back on the player's current room (depth > 0),
+  the renderer also draws the player sprite at that looped instance's
+  translated origin + player local coords. The active frustum clip crops
+  it to the visible-through-portals region, so you see your own back
+  through the doorway chain.
 - **Debug overlay**: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> toggles
   a debug pass that draws (a) bounding boxes of every rendered room
   coloured by recursion depth (with `d<N> #<roomId>` labels), (b) doorway
