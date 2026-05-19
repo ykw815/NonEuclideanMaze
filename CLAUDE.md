@@ -35,7 +35,8 @@ and decide whether to include it in a larger game, and if so, which view.
 | 2     | ✅ done      | 2D renderer: single room, WASD, circle-vs-AABB collision |
 | 3     | ✅ done      | Maze generator + instant-teleport doorway crossing     |
 | 4     | ✅ done      | Portal rendering: see into adjacent rooms via clipped recursion |
-| 5+    | ⬜ not started |                                                       |
+| 5     | ✅ done      | LOS-pruned recursion, depth 5, stable frustum, 1-px collision |
+| 6+    | ⬜ not started |                                                       |
 
 What exists today:
 
@@ -307,11 +308,27 @@ Notes:
   origin, the renderer walks each open doorway, computes a translation that
   aligns the partner room's matching doorway, and draws the partner room
   there. The drawing is wrapped in `ctx.save() / ctx.clip(frustum) / …
-  / ctx.restore()` where `frustum` is a triangle with apex at the player
-  position extending through the doorway corners (extended by a fixed
-  factor). Recursion depth defaults to 3; we skip the doorway we entered
-  through at each level so a straight corridor doesn't recurse back. Loops
-  terminate via the depth limit. Player sprite is drawn last, unclipped.
+  / ctx.restore()` where `frustum` is a triangle with apex at the player and
+  legs extending through the doorway corners. The legs are built by
+  normalising each `corner − player` direction and walking `FRUSTUM_FAR`
+  tiles, so the cone is angularly correct regardless of how close the
+  player is to a corner. The apex is clamped to sit at least
+  `FRUSTUM_APEX_EPS` inside the room from the doorway plane, so the
+  triangle stays non-degenerate when the player is right at the threshold.
+  We skip the doorway we entered through at each level so a straight
+  corridor doesn't recurse back.
+- Phase 5 LOS-pruned recursion: at each level, before recursing through a
+  candidate doorway D, we sample several points just inside that doorway
+  and raycast from the player's local position (player world position minus
+  this room's origin) to each sample, checking whether any non-walkable
+  cell in *this* room blocks the line. If every sample is blocked, we skip
+  D entirely — no frustum clip, no partner draw. This is what stops a small
+  loop from showing its whole cycle: every other hop the doorway will be
+  occluded by interior walls so the chain dies. With pruning in place the
+  depth limit is raised to 5 (open rooms can still see further). Player
+  sprite is drawn last, unclipped. Player collision radius is 0.02 tiles
+  (~1 pixel) so single-tile doorways never feel like a squeeze; the visual
+  sprite is rendered at ~1 tile regardless.
 - Each frame (full Phase 2–5 target):
   1. Compute active visible set: starting from the player's current room,
      recursively walk through doorways the player can see, up to `maxDepth`
@@ -358,7 +375,7 @@ sanity-check the design before adding more.
 | 2     | 2D renderer for a single room, free WASD movement, wall collision (done) |
 | 3     | Maze generator + multi-room navigation (instant teleport at doorways) (done) |
 | 4     | Portal rendering (clip-path recursion), see into adjacent rooms (done)   |
-| 5     | Line-of-sight mask, recursion-depth tuning, playtest                     |
+| 5     | LOS-pruned portal recursion (skip occluded doorways), depth 5 (done)     |
 | 6     | **Decision point**: is the mechanic worth building 3D for?               |
 | 7     | 3D renderer baseline: three.js, one room, first-person controls          |
 | 8     | 3D portal rendering with clipping planes, multi-room navigation          |

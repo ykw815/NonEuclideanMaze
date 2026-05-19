@@ -14,8 +14,10 @@ const PIXELS_PER_TILE = 40;
 const PLAYER_SPRITE_ID = 318;       // Kenney 1-bit pack (transparent variant).
 const BLOCKED_DOOR_SPRITE_ID = 550; // Locked-door sprite drawn over blocked doorways.
 const PLAYER_SPRITE_SIZE = 1.1;     // tile units; slightly larger than collision circle.
-const PORTAL_MAX_DEPTH = 3;         // how many rooms past the current one to render through portals.
-const FRUSTUM_EXTEND = 120;         // how far to extend the visible-cone past doorway corners.
+const PORTAL_MAX_DEPTH = 5;         // how many rooms past the current one to render through portals.
+const FRUSTUM_FAR = 80;             // length (tiles) of the visible-cone rays past the doorway corners.
+const FRUSTUM_APEX_EPS = 0.05;      // push apex this far inside the room from the doorway plane to keep the cone non-degenerate.
+const LOS_SAMPLES_PER_DOORWAY = 5;  // sample points along each doorway when testing LOS for recursion pruning.
 
 type Mode = { kind: 'single'; room: RoomTemplate } | { kind: 'maze'; maze: Maze };
 
@@ -155,24 +157,93 @@ function doorwayCorners(
   }
 }
 
-// Build a triangular frustum (apex at the player) extending from the two
-// doorway corners "to infinity". Used as a canvas clip so only what the player
-// can see through the doorway gets drawn at the next recursion level.
+// Build a triangular frustum from the player through the doorway corners. We
+// normalise the (corner - apex) directions and extend each by a fixed distance
+// so the cone is angularly correct (not scaled by how close the apex sits to a
+// corner). The apex is pushed slightly inside the current room when the
+// player is on or past the doorway plane, which otherwise produces a
+// degenerate (zero-area) triangle.
 function buildFrustum(
+  door: DoorwayDef,
+  room: RoomTemplate,
+  originX: number, originY: number,
   px: number, py: number,
   ca: { x: number; y: number },
   cb: { x: number; y: number },
 ): Path2D {
-  const fax = px + (ca.x - px) * FRUSTUM_EXTEND;
-  const fay = py + (ca.y - py) * FRUSTUM_EXTEND;
-  const fbx = px + (cb.x - px) * FRUSTUM_EXTEND;
-  const fby = py + (cb.y - py) * FRUSTUM_EXTEND;
+  let apx = px, apy = py;
+  switch (door.side) {
+    case 'N': apy = Math.max(apy, originY + FRUSTUM_APEX_EPS); break;
+    case 'S': apy = Math.min(apy, originY + room.height - FRUSTUM_APEX_EPS); break;
+    case 'W': apx = Math.max(apx, originX + FRUSTUM_APEX_EPS); break;
+    case 'E': apx = Math.min(apx, originX + room.width - FRUSTUM_APEX_EPS); break;
+  }
+  const dax = ca.x - apx, day = ca.y - apy;
+  const dbx = cb.x - apx, dby = cb.y - apy;
+  const lena = Math.hypot(dax, day) || 1;
+  const lenb = Math.hypot(dbx, dby) || 1;
+  const fax = apx + (dax / lena) * FRUSTUM_FAR;
+  const fay = apy + (day / lena) * FRUSTUM_FAR;
+  const fbx = apx + (dbx / lenb) * FRUSTUM_FAR;
+  const fby = apy + (dby / lenb) * FRUSTUM_FAR;
   const path = new Path2D();
-  path.moveTo(px, py);
+  path.moveTo(apx, apy);
   path.lineTo(fax, fay);
   path.lineTo(fbx, fby);
   path.closePath();
   return path;
+}
+
+// True if any non-walkable cell of `room` lies on the line segment from
+// (sx, sy) to (ex, ey) in local coords. We sample along the segment; cells
+// outside the room bounds are ignored (the segment may start outside the
+// room when checking visibility from a recursion level the player is not
+// physically inside).
+function lineHitsWall(
+  room: RoomTemplate,
+  sx: number, sy: number,
+  ex: number, ey: number,
+): boolean {
+  const dist = Math.hypot(ex - sx, ey - sy);
+  const steps = Math.max(2, Math.ceil(dist * 6)); // ~6 samples per tile
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const x = sx + (ex - sx) * t;
+    const y = sy + (ey - sy) * t;
+    if (x < 0 || y < 0 || x >= room.width || y >= room.height) continue;
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    const row = room.walkable[cy];
+    if (row && row[cx] === false) return true;
+  }
+  return false;
+}
+
+// Visibility test for recursion pruning: is at least one point along the
+// doorway opening reachable from the player on a straight line, given the
+// walls of the room we're currently rendering? `lpx, lpy` is the player's
+// position in this room's local coords (which may be outside [0,W]x[0,H] at
+// deeper recursion levels — that's fine).
+function isDoorwayVisible(
+  room: RoomTemplate,
+  door: DoorwayDef,
+  lpx: number, lpy: number,
+): boolean {
+  // Sample doorway just inside the room so the sampled cell isn't the
+  // perimeter cell itself (which the author may have painted as wall art).
+  const INSIDE = 0.5;
+  for (let i = 0; i < LOS_SAMPLES_PER_DOORWAY; i++) {
+    const t = (i + 0.5) / LOS_SAMPLES_PER_DOORWAY; // 0..1 along the doorway
+    let sx = 0, sy = 0;
+    switch (door.side) {
+      case 'N': sx = door.position + t * door.width; sy = INSIDE; break;
+      case 'S': sx = door.position + t * door.width; sy = room.height - INSIDE; break;
+      case 'W': sx = INSIDE; sy = door.position + t * door.width; break;
+      case 'E': sx = room.width - INSIDE; sy = door.position + t * door.width; break;
+    }
+    if (!lineHitsWall(room, lpx, lpy, sx, sy)) return true;
+  }
+  return false;
 }
 
 function drawRoomAt(
@@ -286,8 +357,21 @@ function renderMazeRecursive(
 
   if (depth >= PORTAL_MAX_DEPTH) return;
 
+  // Player in this room's local coords (= world coords minus this room's
+  // origin). At depth 0 this is the player's actual cell-space position;
+  // deeper levels treat it as the player's *apparent* position from the
+  // partner room's POV.
+  const lpx = state.player.x - originX;
+  const lpy = state.player.y - originY;
+
   for (const d of open) {
     if (d.id === fromDoorId) continue;
+
+    // Skip recursion if every sampled point on the doorway is occluded by a
+    // wall in this room — cheap pruning that keeps small loops from showing
+    // their whole cycle and lets us run a deeper recursion in open rooms.
+    if (!isDoorwayVisible(room, d, lpx, lpy)) continue;
+
     const partner = partnerOf(maze, roomId, d.id);
     if (!partner) continue;
     const partnerInst = roomById(maze, partner.roomId);
@@ -297,7 +381,7 @@ function renderMazeRecursive(
 
     const off = placeOffset(room, d, partnerInst.template, partnerDoor);
     const [ca, cb] = doorwayCorners(d, room, originX, originY);
-    const frustum = buildFrustum(state.player.x, state.player.y, ca, cb);
+    const frustum = buildFrustum(d, room, originX, originY, state.player.x, state.player.y, ca, cb);
 
     ctx.save();
     ctx.clip(frustum);
