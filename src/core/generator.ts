@@ -197,10 +197,16 @@ export function generateMaze(opts: GenerateOptions): GenerateResult {
   let lastMaze: Maze | null = null;
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    // 1) Instantiate rooms.
+    // 1) Instantiate rooms. Sample without replacement while the pool has
+    // unique templates we haven't used; once exhausted, fall back to random
+    // with replacement so larger maze sizes still work.
     const rooms: RoomInstance[] = [];
+    const pickOrder = pool.map((_, i) => i);
+    shuffle(pickOrder, rng);
     for (let i = 0; i < roomCount; i++) {
-      const template = pool[pickIndex(rng, pool.length)]!;
+      const template = i < pickOrder.length
+        ? pool[pickOrder[i]!]!
+        : pool[pickIndex(rng, pool.length)]!;
       rooms.push({ id: i, template });
     }
 

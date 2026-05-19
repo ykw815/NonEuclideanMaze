@@ -34,7 +34,8 @@ and decide whether to include it in a larger game, and if so, which view.
 | 1c    | ✅ done      | 21 rooms authored under `rooms/`                       |
 | 2     | ✅ done      | 2D renderer: single room, WASD, circle-vs-AABB collision |
 | 3     | ✅ done      | Maze generator + instant-teleport doorway crossing     |
-| 4+    | ⬜ not started |                                                       |
+| 4     | ✅ done      | Portal rendering: see into adjacent rooms via clipped recursion |
+| 5+    | ⬜ not started |                                                       |
 
 What exists today:
 
@@ -52,12 +53,18 @@ What exists today:
   via `normalizeRoom`.
 - `src/render2d/` + `2d.html` — Canvas2D renderer in **maze mode by default**:
   generates a maze from all authored rooms on load (and on the Regenerate
-  button), centres the camera on the player, renders only the room the player
-  is currently in. WASD/arrows for movement, Shift to sprint. Walking through
-  an open doorway teleports the player into the partner room while preserving
-  motion (no visibility into adjacent rooms yet — that's Phase 4). Blocked
-  doorways render as solid wall lines. Player sprite is tile #318. URL flags:
-  `?room=<id>` for single-room debug, `?n=<count>` for maze size (default 12).
+  button), centres the camera on the player, draws the current room plus
+  adjacent rooms recursively through each open doorway (Phase 4). Each portal
+  is clipped to a triangular frustum from the player through the doorway
+  endpoints, so off-axis rooms only show what the player can geometrically
+  see through the opening. Recursion depth defaults to 3. WASD/arrows for
+  movement, Shift to sprint. Walking through an open doorway teleports the
+  player into the partner room while preserving motion. Blocked doorways
+  render with a locked-door sprite (tile #550) over the interior cell so the
+  player can tell them apart from open ones. Player sprite is tile #318 from
+  the transparent variant of the tilesheet so it doesn't occlude floor
+  details. URL flags: `?room=<id>` for single-room debug,
+  `?n=<count>` for maze size (default 12).
 - `3d.html` is a stub page only.
 
 ## Goals
@@ -249,7 +256,10 @@ Multi-page setup: each HTML at root is a separate Vite entry, sharing
 Inputs: pool of room templates, target room count `K`, max retries.
 
 ```
-1. Pick K templates from the pool (with replacement allowed). Instantiate.
+1. Pick K templates from the pool. Sample without replacement while we have
+   unused templates (so a maze with K ≤ poolSize uses every room exactly
+   once); fall back to with-replacement once the pool is exhausted.
+   Instantiate.
 2. Inventory all doorways by type: countN, countS, countE, countW.
 3. Balance: while countN > countS, randomly block one N-doorway. Same for S>N
    and E↔W. After this step countN == countS and countE == countW.
@@ -283,13 +293,25 @@ Notes:
 - Phase 2 collision is per-axis (move X, push back on X; move Y, push back
   on Y) so the player slides cleanly along walls. Player is a circle of
   radius 0.3 tiles, base speed 4.5 tiles/s, Shift sprints at 1.8×. Player is
-  drawn as a single tile sprite (tile #318) centred on its position. Open
-  doorways carve a 1-cell-deep walkable extension out of the room perimeter
-  so the player can cross the threshold; the moment the player centre passes
-  the perimeter line within a doorway, the renderer swaps the current room
-  to the partner and remaps `(x, y)` onto the partner doorway, preserving
-  overshoot so motion stays smooth (Phase 3). Blocked doorways stay solid
+  drawn as a single tile sprite (tile #318) from
+  `colored-transparent_packed.png` so the floor underneath stays visible.
+  Open doorways carve a 1-cell-deep walkable extension out of the room
+  perimeter so the player can cross the threshold; the moment the player
+  centre passes the perimeter line within a doorway, the renderer swaps the
+  current room to the partner and remaps `(x, y)` onto the partner doorway,
+  preserving overshoot so motion stays smooth (Phase 3). Blocked doorways
+  stay solid walls and are additionally marked with a locked-door sprite
+  (tile #550) on the interior cell so they read differently from regular
   walls.
+- Phase 4 portal recursion: starting from the player's current room at world
+  origin, the renderer walks each open doorway, computes a translation that
+  aligns the partner room's matching doorway, and draws the partner room
+  there. The drawing is wrapped in `ctx.save() / ctx.clip(frustum) / …
+  / ctx.restore()` where `frustum` is a triangle with apex at the player
+  position extending through the doorway corners (extended by a fixed
+  factor). Recursion depth defaults to 3; we skip the doorway we entered
+  through at each level so a straight corridor doesn't recurse back. Loops
+  terminate via the depth limit. Player sprite is drawn last, unclipped.
 - Each frame (full Phase 2–5 target):
   1. Compute active visible set: starting from the player's current room,
      recursively walk through doorways the player can see, up to `maxDepth`
@@ -335,7 +357,7 @@ sanity-check the design before adding more.
 | 1c    | Author ~20 room templates (done; 21 in `rooms/`)                          |
 | 2     | 2D renderer for a single room, free WASD movement, wall collision (done) |
 | 3     | Maze generator + multi-room navigation (instant teleport at doorways) (done) |
-| 4     | Portal rendering (clip-path recursion), see into adjacent rooms          |
+| 4     | Portal rendering (clip-path recursion), see into adjacent rooms (done)   |
 | 5     | Line-of-sight mask, recursion-depth tuning, playtest                     |
 | 6     | **Decision point**: is the mechanic worth building 3D for?               |
 | 7     | 3D renderer baseline: three.js, one room, first-person controls          |
@@ -350,7 +372,9 @@ URL root. CC0 license, downloaded from kenney.nl.
 ### 2D — Kenney 1-bit pack
 
 - Path: `asset/kenney_1-bit-pack/`
-- Tilesheet in use: `Tilesheet/colored_packed.png`
+- Tilesheets in use: `Tilesheet/colored_packed.png` for room tiles (opaque
+  background) and `Tilesheet/colored-transparent_packed.png` for sprites that
+  must not occlude the cell below (player sprite, locked-door icon).
 - Dimensions: **784 × 352 px**, tiles **16 × 16 px**, **no padding** (packed).
 - Layout: **49 columns × 22 rows = 1078 tiles**. Address a tile by
   `(col, row)`; pixel offset is `(col * 16, row * 16)`.
