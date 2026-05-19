@@ -1,0 +1,105 @@
+{
+  "id": "pillarroom",
+  "width": 5,
+  "height": 5,
+  "tiles": [
+    [
+      18,
+      19,
+      0,
+      19,
+      20
+    ],
+    [
+      67,
+      850,
+      0,
+      850,
+      69
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      67,
+      850,
+      0,
+      850,
+      69
+    ],
+    [
+      116,
+      117,
+      0,
+      117,
+      118
+    ]
+  ],
+  "walkable": [
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      false,
+      true,
+      false,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      false,
+      true,
+      false,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "doorways": [
+    {
+      "id": "w2",
+      "side": "W",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "n2",
+      "side": "N",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "e2",
+      "side": "E",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "s2",
+      "side": "S",
+      "position": 2,
+      "width": 1
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "id": "bedroom",
+  "width": 5,
+  "height": 5,
+  "tiles": [
+    [
+      947,
+      948,
+      948,
+      948,
+      949
+    ],
+    [
+      996,
+      350,
+      299,
+      302,
+      998
+    ],
+    [
+      996,
+      0,
+      0,
+      392,
+      998
+    ],
+    [
+      0,
+      0,
+      0,
+      251,
+      998
+    ],
+    [
+      1045,
+      0,
+      1046,
+      1046,
+      1047
+    ]
+  ],
+  "walkable": [
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "doorways": [
+    {
+      "id": "w3",
+      "side": "W",
+      "position": 3,
+      "width": 1
+    },
+    {
+      "id": "s1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    }
+  ]
+}

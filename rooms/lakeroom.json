@@ -1,0 +1,123 @@
+{
+  "id": "lakeroom",
+  "width": 8,
+  "height": 5,
+  "tiles": [
+    [
+      18,
+      19,
+      0,
+      19,
+      19,
+      0,
+      19,
+      20
+    ],
+    [
+      67,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      69
+    ],
+    [
+      67,
+      0,
+      0,
+      0,
+      0,
+      0,
+      258,
+      69
+    ],
+    [
+      67,
+      0,
+      0,
+      0,
+      0,
+      105,
+      257,
+      69
+    ],
+    [
+      116,
+      117,
+      117,
+      117,
+      117,
+      117,
+      117,
+      118
+    ]
+  ],
+  "walkable": [
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "doorways": [
+    {
+      "id": "n5",
+      "side": "N",
+      "position": 5,
+      "width": 1
+    },
+    {
+      "id": "n2",
+      "side": "N",
+      "position": 2,
+      "width": 1
+    }
+  ]
+}

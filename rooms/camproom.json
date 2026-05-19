@@ -1,0 +1,103 @@
+{
+  "id": "camproom",
+  "width": 6,
+  "height": 5,
+  "tiles": [
+    [
+      18,
+      19,
+      19,
+      19,
+      19,
+      20
+    ],
+    [
+      67,
+      50,
+      0,
+      987,
+      987,
+      69
+    ],
+    [
+      67,
+      0,
+      504,
+      0,
+      0,
+      69
+    ],
+    [
+      67,
+      0,
+      0,
+      0,
+      0,
+      69
+    ],
+    [
+      116,
+      0,
+      117,
+      117,
+      0,
+      118
+    ]
+  ],
+  "walkable": [
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "doorways": [
+    {
+      "id": "s1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "s4",
+      "side": "S",
+      "position": 4,
+      "width": 1
+    }
+  ]
+}

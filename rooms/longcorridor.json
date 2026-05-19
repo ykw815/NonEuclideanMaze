@@ -1,0 +1,149 @@
+{
+  "id": "longcorridor",
+  "width": 5,
+  "height": 9,
+  "tiles": [
+    [
+      800,
+      801,
+      0,
+      801,
+      802
+    ],
+    [
+      849,
+      30,
+      0,
+      30,
+      851
+    ],
+    [
+      849,
+      5,
+      0,
+      0,
+      851
+    ],
+    [
+      849,
+      30,
+      0,
+      30,
+      851
+    ],
+    [
+      849,
+      0,
+      0,
+      1,
+      851
+    ],
+    [
+      849,
+      30,
+      0,
+      30,
+      851
+    ],
+    [
+      849,
+      0,
+      0,
+      0,
+      851
+    ],
+    [
+      849,
+      30,
+      0,
+      30,
+      851
+    ],
+    [
+      898,
+      899,
+      0,
+      899,
+      900
+    ]
+  ],
+  "walkable": [
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "doorways": [
+    {
+      "id": "n2",
+      "side": "N",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "s2",
+      "side": "S",
+      "position": 2,
+      "width": 1
+    }
+  ]
+}

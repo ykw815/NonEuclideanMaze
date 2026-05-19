@@ -1,0 +1,145 @@
+{
+  "id": "candlecorridor",
+  "width": 5,
+  "height": 7,
+  "tiles": [
+    [
+      653,
+      654,
+      654,
+      654,
+      655
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      702,
+      739,
+      0,
+      739,
+      704
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      702,
+      739,
+      0,
+      739,
+      704
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      751,
+      752,
+      752,
+      752,
+      753
+    ]
+  ],
+  "walkable": [
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "doorways": [
+    {
+      "id": "w5",
+      "side": "W",
+      "position": 5,
+      "width": 1
+    },
+    {
+      "id": "w3",
+      "side": "W",
+      "position": 3,
+      "width": 1
+    },
+    {
+      "id": "w1",
+      "side": "W",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "e1",
+      "side": "E",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "e3",
+      "side": "E",
+      "position": 3,
+      "width": 1
+    },
+    {
+      "id": "e5",
+      "side": "E",
+      "position": 5,
+      "width": 1
+    }
+  ]
+}

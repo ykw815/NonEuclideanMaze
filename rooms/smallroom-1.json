@@ -1,0 +1,65 @@
+{
+  "id": "smallroom-1",
+  "width": 3,
+  "height": 3,
+  "tiles": [
+    [
+      18,
+      0,
+      20
+    ],
+    [
+      0,
+      1,
+      0
+    ],
+    [
+      116,
+      0,
+      118
+    ]
+  ],
+  "walkable": [
+    [
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true
+    ]
+  ],
+  "doorways": [
+    {
+      "id": "w1",
+      "side": "W",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "n1",
+      "side": "N",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "e1",
+      "side": "E",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "s1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    }
+  ]
+}

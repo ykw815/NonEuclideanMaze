@@ -1,0 +1,53 @@
+{
+  "id": "corridores",
+  "width": 3,
+  "height": 3,
+  "tiles": [
+    [
+      0,
+      752,
+      752
+    ],
+    [
+      704,
+      0,
+      0
+    ],
+    [
+      704,
+      0,
+      653
+    ]
+  ],
+  "walkable": [
+    [
+      false,
+      false,
+      false
+    ],
+    [
+      false,
+      true,
+      true
+    ],
+    [
+      false,
+      true,
+      false
+    ]
+  ],
+  "doorways": [
+    {
+      "id": "e1",
+      "side": "E",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "s1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    }
+  ]
+}
