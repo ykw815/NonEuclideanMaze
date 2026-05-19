@@ -317,18 +317,34 @@ Notes:
   triangle stays non-degenerate when the player is right at the threshold.
   We skip the doorway we entered through at each level so a straight
   corridor doesn't recurse back.
-- Phase 5 LOS-pruned recursion: at each level, before recursing through a
-  candidate doorway D, we sample several points just inside that doorway
-  and raycast from the player's local position (player world position minus
-  this room's origin) to each sample, checking whether any non-walkable
-  cell in *this* room blocks the line. If every sample is blocked, we skip
-  D entirely — no frustum clip, no partner draw. This is what stops a small
-  loop from showing its whole cycle: every other hop the doorway will be
-  occluded by interior walls so the chain dies. With pruning in place the
-  depth limit is raised to 5 (open rooms can still see further). Player
-  sprite is drawn last, unclipped. Player collision radius is 0.02 tiles
-  (~1 pixel) so single-tile doorways never feel like a squeeze; the visual
-  sprite is rendered at ~1 tile regardless.
+- Phase 5 LOS-pruned recursion: at each level (depth ≥ 1), before recursing
+  through a candidate doorway D, we sample points just inside D and check
+  whether the straight line from the player's local position to each
+  sample enters this room through the *incoming* doorway (the partner we
+  recursed in via). If no sample enters through the incoming doorway, every
+  ray hits the room's outer wall first and D is skipped — no frustum clip,
+  no partner draw. **Non-walkable interior cells DO NOT occlude LOS** (a
+  pillar, a candle or a pit can be stood on/around but is visually
+  see-through); if we later need some tiles to block sight we'll add a
+  separate `transparent: boolean` per cell rather than overloading
+  walkability. At depth 0 the player is inside the current room, so LOS is
+  trivially true and every open doorway is recursed.
+- Rendering is **post-order DFS**: each recursive call draws its children
+  first (deeper rooms paint first, with their own frustum clips), then
+  finally calls `drawRoomAt` on the current room. This guarantees back-to-
+  front ordering: when non-Euclidean placement makes a depth-2 room overlap
+  level 0 in world space, level 0 (drawn last) paints over the stray. The
+  player's room is always fully visible because nothing is drawn after it
+  at depth 0.
+- Player collision radius is 0.02 tiles (~1 pixel) so single-tile doorways
+  never feel like a squeeze; the on-screen sprite is rendered at ~1 tile
+  regardless.
+- **Debug overlay**: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> toggles
+  a debug pass that draws (a) bounding boxes of every rendered room
+  coloured by recursion depth (with `d<N> #<roomId>` labels), (b) doorway
+  LOS sample points (green = visible, red = blocked), (c) translucent
+  frustum outlines, (d) a white crosshair at the player's world position.
+  Useful when chasing portal-rendering artifacts.
 - Each frame (full Phase 2–5 target):
   1. Compute active visible set: starting from the player's current room,
      recursively walk through doorways the player can see, up to `maxDepth`
@@ -418,10 +434,9 @@ result coherent.
 
 - Exact 3D portal technique (clipping planes vs stencil vs RTT). Re-evaluate at
   Phase 7.
-- Max render recursion depth — tune empirically in Phase 5.
-- Player collision shape (circle? small square?) — start with a circle.
-- Whether to allow multiple instances of the same template in one maze — yes for
-  now (helps balance door counts), can revisit.
+- Whether to add a `transparent: boolean` flag per cell so some non-walkable
+  tiles can also occlude LOS (currently they don't — only outer walls block).
+  Decide after we see whether the visual feel needs it.
 - Tile catalog: which subset of the 1078 tiles in `colored_packed.png` is worth
   curating for the editor palette. Start small, grow as needed.
 

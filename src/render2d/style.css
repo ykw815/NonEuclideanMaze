@@ -79,3 +79,9 @@ footer.hud kbd {
   font-size: 11px;
   color: var(--text);
 }
+footer.hud code {
+  background: var(--bg);
+  border-radius: 3px;
+  padding: 1px 4px;
+  color: var(--text);
+}
