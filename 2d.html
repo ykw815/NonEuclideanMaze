@@ -10,8 +10,7 @@
     <div class="page">
       <header class="bar">
         <a href="/">← Home</a>
-        <label for="room-picker">Room</label>
-        <select id="room-picker"></select>
+        <button id="btn-regen" title="Generate a new maze">Regenerate</button>
         <span id="room-info"></span>
         <span id="status">Booting…</span>
       </header>
@@ -21,7 +20,8 @@
       <footer class="hud">
         <span>Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span>
         <span>Run: <kbd>Shift</kbd></span>
-        <span>Phase 2 — single room, no doorway crossing yet</span>
+        <span>Phase 3 — walk through doorways to teleport into the paired room</span>
+        <span>?room=&lt;id&gt; for single-room debug · ?n=&lt;count&gt; sets maze size (default 12)</span>
       </footer>
     </div>
     <script type="module" src="/src/render2d/main.ts"></script>

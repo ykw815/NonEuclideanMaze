@@ -33,13 +33,16 @@ and decide whether to include it in a larger game, and if so, which view.
 | 1b    | ✅ done      | Cell tiles (left-click paint), walkability (right-click toggle), full palette |
 | 1c    | ✅ done      | 21 rooms authored under `rooms/`                       |
 | 2     | ✅ done      | 2D renderer: single room, WASD, circle-vs-AABB collision |
-| 3+    | ⬜ not started |                                                       |
+| 3     | ✅ done      | Maze generator + instant-teleport doorway crossing     |
+| 4+    | ⬜ not started |                                                       |
 
 What exists today:
 
 - `src/core/doorway.ts`, `src/core/roomTemplate.ts`, `src/core/tileset.ts`,
-  `src/core/roomLoader.ts`, `src/core/player.ts` — data model + validation +
-  tilesheet metadata + API fetch + player state and per-axis collision.
+  `src/core/roomLoader.ts`, `src/core/player.ts`, `src/core/mazeGraph.ts`,
+  `src/core/generator.ts` — data model + validation + tilesheet metadata +
+  API fetch + player state and per-axis collision + maze graph types and
+  generator (balanced pairing + 2-opt repair + union-find connectivity).
 - `vite-plugins/roomsApi.ts` — dev-only `GET/PUT/DELETE /api/rooms[/:id]`
   writing to `rooms/*.json`.
 - `src/editor/` — in-browser editor: room list sidebar, perimeter chrome for
@@ -47,11 +50,14 @@ What exists today:
   right-click to toggle walkable, dim resize with grid clipping, save/load,
   Ctrl+S. Loads both new format and the prior (decorations + perimeter) format
   via `normalizeRoom`.
-- `src/render2d/` + `2d.html` — Canvas2D renderer for a single room: room
-  picker dropdown, tilesheet sprites, blocked-cell overlay, perimeter walls
-  with doorway gaps, player as a circle centred on screen. WASD/arrows for
-  movement, Shift to sprint. URL `?room=<id>` or last-used `localStorage` to
-  pick the initial room. Phase 3 will add doorway crossing.
+- `src/render2d/` + `2d.html` — Canvas2D renderer in **maze mode by default**:
+  generates a maze from all authored rooms on load (and on the Regenerate
+  button), centres the camera on the player, renders only the room the player
+  is currently in. WASD/arrows for movement, Shift to sprint. Walking through
+  an open doorway teleports the player into the partner room while preserving
+  motion (no visibility into adjacent rooms yet — that's Phase 4). Blocked
+  doorways render as solid wall lines. Player sprite is tile #318. URL flags:
+  `?room=<id>` for single-room debug, `?n=<count>` for maze size (default 12).
 - `3d.html` is a stub page only.
 
 ## Goals
@@ -219,9 +225,9 @@ NonEuclideanMaze/
       roomTemplate.ts       # RoomTemplate, normalizeRoom, validation, resize
       tileset.ts            # tilesheet metadata (URL, 49x22, pixel offsets)
       roomLoader.ts         # fetch + normalize room from /api/rooms
-      player.ts             # Player state + circle-vs-AABB collision (Phase 2)
-      mazeGraph.ts          # graph (Phase 3)
-      generator.ts          # maze gen algorithm (Phase 3)
+      player.ts             # Player + MazePlayer, collision, doorway crossing
+      mazeGraph.ts          # Maze types + partner/open-doorway lookups
+      generator.ts          # balanced pairing + 2-opt + union-find connectivity
       visibility.ts         # visible-set traversal (Phase 4)
     editor/                 # in-browser room designer
       main.ts               # entry; wires DOM, manages state
@@ -274,12 +280,16 @@ Notes:
 - Player is centered on screen. World scrolls under the player.
 - World units = tile units. Phase 2 renders at `PIXELS_PER_TILE = 40` (canvas
   draws via a single `ctx.setTransform` that maps world to pixel).
-- Phase 2 implemented today: single room only — no doorway crossing yet, no
-  portal recursion, no LOS. Collision is per-axis (move X, push back on X;
-  move Y, push back on Y) so the player slides cleanly along walls. Player is
-  a circle of radius 0.3 tiles, base speed 4.5 tiles/s, Shift sprints at 1.8×.
-  Doorways are drawn as a translucent blue strip on the perimeter but cannot
-  be walked through — the room outer rectangle is fully solid until Phase 3.
+- Phase 2 collision is per-axis (move X, push back on X; move Y, push back
+  on Y) so the player slides cleanly along walls. Player is a circle of
+  radius 0.3 tiles, base speed 4.5 tiles/s, Shift sprints at 1.8×. Player is
+  drawn as a single tile sprite (tile #318) centred on its position. Open
+  doorways carve a 1-cell-deep walkable extension out of the room perimeter
+  so the player can cross the threshold; the moment the player centre passes
+  the perimeter line within a doorway, the renderer swaps the current room
+  to the partner and remaps `(x, y)` onto the partner doorway, preserving
+  overshoot so motion stays smooth (Phase 3). Blocked doorways stay solid
+  walls.
 - Each frame (full Phase 2–5 target):
   1. Compute active visible set: starting from the player's current room,
      recursively walk through doorways the player can see, up to `maxDepth`
@@ -324,7 +334,7 @@ sanity-check the design before adding more.
 | 1b    | Per-cell tiles (left-click paint) + walkability (right-click); palette   |
 | 1c    | Author ~20 room templates (done; 21 in `rooms/`)                          |
 | 2     | 2D renderer for a single room, free WASD movement, wall collision (done) |
-| 3     | Maze generator + multi-room navigation (instant teleport at doorways)    |
+| 3     | Maze generator + multi-room navigation (instant teleport at doorways) (done) |
 | 4     | Portal rendering (clip-path recursion), see into adjacent rooms          |
 | 5     | Line-of-sight mask, recursion-depth tuning, playtest                     |
 | 6     | **Decision point**: is the mechanic worth building 3D for?               |

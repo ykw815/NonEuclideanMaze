@@ -1,5 +1,7 @@
 import type { RoomTemplate } from './roomTemplate';
-import type { DoorwayDef } from './doorway';
+import type { DoorwayDef, DoorSide } from './doorway';
+import type { Maze } from './mazeGraph';
+import { partnerOf, roomById, doorwayOnRoom, openDoorwaysFor } from './mazeGraph';
 
 // World units = tile units. The player is a circle that moves freely; collision
 // is resolved per-axis so sliding along walls works.
@@ -11,18 +13,38 @@ export interface Player {
   speed: number;   // tiles per second
 }
 
+export interface MazePlayer extends Player {
+  currentRoomId: number;
+}
+
 export function makePlayer(x: number, y: number): Player {
   return { x, y, radius: 0.3, speed: 4.5 };
 }
 
 // True if the integer cell (cx, cy) is solid for the player. Cells outside the
-// room interior are also solid in Phase 2 (no doorway crossing yet). Doorway
-// cells are *not* punched out here — that's Phase 3.
-export function isCellSolid(room: RoomTemplate, cx: number, cy: number): boolean {
-  if (cx < 0 || cy < 0 || cx >= room.width || cy >= room.height) return true;
-  const row = room.walkable[cy];
-  if (!row) return true;
-  return row[cx] === false;
+// room interior are solid unless they're the 1-cell extension of an *open*
+// doorway — those let the player cross the threshold before teleporting.
+export function isCellSolid(
+  room: RoomTemplate,
+  cx: number,
+  cy: number,
+  openDoorways: readonly DoorwayDef[] = [],
+): boolean {
+  if (cx >= 0 && cy >= 0 && cx < room.width && cy < room.height) {
+    const row = room.walkable[cy];
+    if (!row) return true;
+    return row[cx] === false;
+  }
+  // Out of bounds — walkable only if this is an open doorway's 1-cell extension.
+  for (const d of openDoorways) {
+    switch (d.side) {
+      case 'N': if (cy === -1 && cx >= d.position && cx < d.position + d.width) return false; break;
+      case 'S': if (cy === room.height && cx >= d.position && cx < d.position + d.width) return false; break;
+      case 'W': if (cx === -1 && cy >= d.position && cy < d.position + d.width) return false; break;
+      case 'E': if (cx === room.width && cy >= d.position && cy < d.position + d.width) return false; break;
+    }
+  }
+  return true;
 }
 
 // Resolve circle-vs-AABB along a single axis. `axis` is the axis the player
@@ -32,18 +54,18 @@ function resolveAxis(
   room: RoomTemplate,
   p: Player,
   axis: 'x' | 'y',
+  openDoorways: readonly DoorwayDef[],
 ): void {
-  const minCX = Math.floor(p.x - p.radius);
-  const maxCX = Math.floor(p.x + p.radius);
-  const minCY = Math.floor(p.y - p.radius);
-  const maxCY = Math.floor(p.y + p.radius);
+  // Sweep one extra cell past the perimeter so doorway extensions are checked.
+  const minCX = Math.floor(p.x - p.radius) - 1;
+  const maxCX = Math.floor(p.x + p.radius) + 1;
+  const minCY = Math.floor(p.y - p.radius) - 1;
+  const maxCY = Math.floor(p.y + p.radius) + 1;
 
   for (let cy = minCY; cy <= maxCY; cy++) {
     for (let cx = minCX; cx <= maxCX; cx++) {
-      if (!isCellSolid(room, cx, cy)) continue;
+      if (!isCellSolid(room, cx, cy, openDoorways)) continue;
 
-      // Cell AABB is [cx, cx+1] x [cy, cy+1]. Find closest point on AABB to
-      // player center.
       const closestX = Math.max(cx, Math.min(p.x, cx + 1));
       const closestY = Math.max(cy, Math.min(p.y, cy + 1));
       const dx = p.x - closestX;
@@ -51,7 +73,6 @@ function resolveAxis(
       const distSq = dx * dx + dy * dy;
       if (distSq >= p.radius * p.radius) continue;
 
-      // Penetrating — push out along the moved axis only.
       if (axis === 'x') {
         if (p.x < cx + 0.5) p.x = cx - p.radius - 1e-4;
         else                p.x = cx + 1 + p.radius + 1e-4;
@@ -68,20 +89,20 @@ export function movePlayer(
   p: Player,
   dx: number,
   dy: number,
+  openDoorways: readonly DoorwayDef[] = [],
 ): void {
   if (dx !== 0) {
     p.x += dx;
-    resolveAxis(room, p, 'x');
+    resolveAxis(room, p, 'x', openDoorways);
   }
   if (dy !== 0) {
     p.y += dy;
-    resolveAxis(room, p, 'y');
+    resolveAxis(room, p, 'y', openDoorways);
   }
 }
 
-// Pick a sensible spawn: the center of the first walkable cell found scanning
-// outward from the geometric centre. Falls back to (w/2, h/2) if everything
-// is blocked (shouldn't happen for sane rooms).
+// Pick a spawn near the geometric centre of the room, scanning outward to the
+// first walkable cell. Falls back to (w/2, h/2) if everything is blocked.
 export function pickSpawn(room: RoomTemplate): { x: number; y: number } {
   const cx0 = Math.floor(room.width / 2);
   const cy0 = Math.floor(room.height / 2);
@@ -101,18 +122,90 @@ export function pickSpawn(room: RoomTemplate): { x: number; y: number } {
   return { x: room.width / 2, y: room.height / 2 };
 }
 
-// Convenience: list every doorway endpoint as a world-coord segment along the
-// room edge. Used by the renderer to highlight openings.
-export function doorwaySegments(
+// Returns the doorway whose perimeter line the player has just crossed, or
+// null. Crossing means the player centre is now on the outside of the room at
+// a coord that falls within an open doorway's span.
+function crossedDoorway(
   room: RoomTemplate,
-): { side: DoorwayDef['side']; x0: number; y0: number; x1: number; y1: number }[] {
-  return room.doorways.map((d) => {
-    const w = d.width;
+  p: Player,
+  openDoorways: readonly DoorwayDef[],
+): DoorwayDef | null {
+  for (const d of openDoorways) {
     switch (d.side) {
-      case 'N': return { side: 'N', x0: d.position, y0: 0, x1: d.position + w, y1: 0 };
-      case 'S': return { side: 'S', x0: d.position, y0: room.height, x1: d.position + w, y1: room.height };
-      case 'W': return { side: 'W', x0: 0, y0: d.position, x1: 0, y1: d.position + w };
-      case 'E': return { side: 'E', x0: room.width, y0: d.position, x1: room.width, y1: d.position + w };
+      case 'N': if (p.y < 0           && p.x >= d.position && p.x < d.position + d.width) return d; break;
+      case 'S': if (p.y > room.height && p.x >= d.position && p.x < d.position + d.width) return d; break;
+      case 'W': if (p.x < 0           && p.y >= d.position && p.y < d.position + d.width) return d; break;
+      case 'E': if (p.x > room.width  && p.y >= d.position && p.y < d.position + d.width) return d; break;
     }
-  });
+  }
+  return null;
 }
+
+// Map the player's position from "just past doorway d on room A" to "just
+// inside the partner doorway on room B" while preserving the overshoot so the
+// motion feels continuous.
+function remapAcross(
+  prev: RoomTemplate,
+  prevDoor: DoorwayDef,
+  next: RoomTemplate,
+  nextDoor: DoorwayDef,
+  p: Player,
+): void {
+  switch (prevDoor.side) {
+    case 'N': {
+      const offset = p.x - prevDoor.position;       // 0..width
+      p.x = nextDoor.position + offset;
+      p.y = next.height + p.y;                      // p.y is small negative
+      return;
+    }
+    case 'S': {
+      const offset = p.x - prevDoor.position;
+      p.x = nextDoor.position + offset;
+      p.y = p.y - prev.height;                      // p.y was > prev.height
+      return;
+    }
+    case 'W': {
+      const offset = p.y - prevDoor.position;
+      p.y = nextDoor.position + offset;
+      p.x = next.width + p.x;                       // p.x is small negative
+      return;
+    }
+    case 'E': {
+      const offset = p.y - prevDoor.position;
+      p.y = nextDoor.position + offset;
+      p.x = p.x - prev.width;                       // p.x was > prev.width
+      return;
+    }
+  }
+}
+
+// Move the player within the current room and, if they cross an open doorway,
+// teleport them into the partner room (updating currentRoomId).
+export function stepMazePlayer(
+  maze: Maze,
+  p: MazePlayer,
+  dx: number,
+  dy: number,
+): void {
+  const inst = roomById(maze, p.currentRoomId);
+  if (!inst) return;
+  const room = inst.template;
+  const open = openDoorwaysFor(maze, p.currentRoomId);
+
+  movePlayer(room, p, dx, dy, open);
+
+  const crossed = crossedDoorway(room, p, open);
+  if (!crossed) return;
+
+  const partner = partnerOf(maze, p.currentRoomId, crossed.id);
+  if (!partner) return;
+  const nextInst = roomById(maze, partner.roomId);
+  if (!nextInst) return;
+  const nextDoor = doorwayOnRoom(nextInst, partner.doorwayId);
+  if (!nextDoor) return;
+
+  remapAcross(room, crossed, nextInst.template, nextDoor, p);
+  p.currentRoomId = partner.roomId;
+}
+
+export type { DoorSide };

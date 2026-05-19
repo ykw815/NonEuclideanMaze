@@ -33,15 +33,17 @@ header.bar a {
 }
 header.bar a:hover { text-decoration: underline; }
 header.bar label { color: var(--muted); }
-header.bar select {
+header.bar button {
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 4px;
-  padding: 4px 8px;
+  padding: 4px 10px;
   font: inherit;
   font-size: 13px;
+  cursor: pointer;
 }
+header.bar button:hover { background: #20242c; border-color: #3a4150; }
 header.bar #status {
   margin-left: auto;
   color: var(--muted);
