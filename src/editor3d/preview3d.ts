@@ -38,6 +38,15 @@ const HOVER_WALL = 0x6ea8ff;
 const FOOTPRINT_HIGHLIGHT = 0x6ea8ff;
 const PLACEHOLDER_COLOR = 0x3a4150;
 
+// Kenney furniture items are at real meter scale; the modular dungeon /
+// space kit uses a 4 m cell that feels like "giant" architecture. Scale
+// furniture so a 1.6 m bed reads believably inside the cell.
+const FURNITURE_SCALE = 4;
+
+function isFurniture(entryId: string): boolean {
+  return entryId.startsWith('furniture:');
+}
+
 export type CameraMode = 'top' | 'orbit';
 
 export interface HoverState {
@@ -175,19 +184,20 @@ export class Preview3D {
 
   // Map a canvas mouse position to world (X, Z) on the floor plane. Only
   // meaningful in top-down mode. Returns null if not in top-down mode.
+  //
+  // Caller passes CSS-pixel coords from getBoundingClientRect — those, not
+  // canvas.width (which is device-pixel scaled by renderer.setPixelRatio),
+  // are what's consistent with the click event.
   canvasToWorld(canvasX: number, canvasY: number): { x: number; z: number } | null {
     if (this.mode !== 'top') return null;
     const cam = this.topCam;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
-    const ndcX = (canvasX / w) * 2 - 1;
-    const ndcY = -((canvasY / h) * 2 - 1);
+    const rect = this.canvas.getBoundingClientRect();
+    const ndcX = (canvasX / rect.width) * 2 - 1;
+    const ndcY = -((canvasY / rect.height) * 2 - 1);
     const halfWidth = (cam.right - cam.left) / 2;
     const halfHeight = (cam.top - cam.bottom) / 2;
-    const camCenterX = (cam.left + cam.right) / 2 + cam.position.x;
-    const camCenterZ = cam.position.z; // because up is (0,0,-1) and lookAt is at camera.x,0,camera.z
-    const worldX = camCenterX + ndcX * halfWidth;
-    const worldZ = camCenterZ - ndcY * halfHeight;
+    const worldX = cam.position.x + ndcX * halfWidth;
+    const worldZ = cam.position.z - ndcY * halfHeight;
     return { x: worldX, z: worldZ };
   }
 
@@ -318,6 +328,12 @@ export class Preview3D {
   // Instantiate a placement: return a Group either holding the cloned GLB
   // (if loaded) or a placeholder box (if still loading). Returns the group
   // so the caller can position it.
+  //
+  // Furniture-kit items are at real human-meter scale (a bed is 1.6 m wide),
+  // but the Kenney modular kits use a "giant" 4 m grid where rooms feel
+  // huge. We scale furniture uniformly so a piece reads at a believable
+  // size inside the cell rather than ant-sized. FURNITURE_SCALE is the
+  // chosen multiplier.
   private instantiateEntry(entry: ManifestEntry): THREE.Group {
     const wrap = new THREE.Group();
     const cached = this.glbCache.get(entry.file);
@@ -333,6 +349,9 @@ export class Preview3D {
       placeholder.position.y = size[1] / 2 + entry.bboxMin[1];
       wrap.add(placeholder);
       void this.loadGLB(entry.file);
+    }
+    if (entry.id.startsWith('furniture:')) {
+      wrap.scale.setScalar(FURNITURE_SCALE);
     }
     return wrap;
   }
@@ -530,10 +549,11 @@ export class Preview3D {
     if (!d) return;
     const e = getEntry(d.entryId);
     if (!e) return;
-    // Outline the deco's bbox.
-    const sx = e.sizeMeters[0];
-    const sy = e.sizeMeters[1];
-    const sz = e.sizeMeters[2];
+    // Outline the deco's bbox at the same scale the mesh is rendered at.
+    const scale = isFurniture(e.id) ? FURNITURE_SCALE : 1;
+    const sx = e.sizeMeters[0] * scale;
+    const sy = e.sizeMeters[1] * scale;
+    const sz = e.sizeMeters[2] * scale;
     const geom = new THREE.BoxGeometry(sx, sy, sz);
     const edges = new THREE.EdgesGeometry(geom);
     const lines = new THREE.LineSegments(
@@ -542,7 +562,7 @@ export class Preview3D {
     );
     const wx = d.cellX * CELL + HALF_CELL + d.ox;
     const wz = d.cellY * CELL + HALF_CELL + d.oy;
-    const wy = d.height + sy / 2 + e.bboxMin[1];
+    const wy = d.height + sy / 2 + e.bboxMin[1] * scale;
     lines.position.set(wx, wy, wz);
     lines.rotation.y = -d.rotation * (Math.PI / 2);
     this.decoSelectionGroup.add(lines);
@@ -563,13 +583,16 @@ function placeModule(obj: THREE.Object3D, x: number, y: number, p: CellPlacement
 }
 
 function placeWall(obj: THREE.Object3D, x: number, y: number, p: CellPlacement): void {
+  // Kenney's wall meshes face the −Z direction by default; for a wall on a
+  // cell's N edge we want it facing INTO the cell (+Z), so every base
+  // rotation gets +π. Long axis of the wall is along X locally.
   const cx = x * CELL + HALF_CELL;
   const cz = y * CELL + HALF_CELL;
   switch (p.rotation) {
-    case 0: obj.position.set(cx, 0, y * CELL); obj.rotation.y = 0; break;
-    case 1: obj.position.set((x + 1) * CELL, 0, cz); obj.rotation.y = -Math.PI / 2; break;
-    case 2: obj.position.set(cx, 0, (y + 1) * CELL); obj.rotation.y = -Math.PI; break;
-    case 3: obj.position.set(x * CELL, 0, cz); obj.rotation.y = -3 * Math.PI / 2; break;
+    case 0: obj.position.set(cx, 0, y * CELL); obj.rotation.y = Math.PI; break;
+    case 1: obj.position.set((x + 1) * CELL, 0, cz); obj.rotation.y = Math.PI / 2; break;
+    case 2: obj.position.set(cx, 0, (y + 1) * CELL); obj.rotation.y = 0; break;
+    case 3: obj.position.set(x * CELL, 0, cz); obj.rotation.y = -Math.PI / 2; break;
   }
 }
 
