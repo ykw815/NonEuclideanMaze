@@ -1,0 +1,1024 @@
+{
+  "kit": "space",
+  "cellMeters": 4,
+  "textureVariants": [
+    "/kenney_modular-space-kit_1.0/Models/GLB format/Textures/colormap.png",
+    "/kenney_modular-space-kit_1.0/Models/Textures/variation-a.png",
+    "/kenney_modular-space-kit_1.0/Models/Textures/variation-b.png"
+  ],
+  "entries": [
+    {
+      "id": "space:cables",
+      "name": "cables",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/cables.glb",
+      "kind": "floor-decal",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        1.9148,
+        0.16,
+        2.102
+      ],
+      "bboxMin": [
+        -1.0458,
+        0,
+        -1.0313
+      ],
+      "bboxMax": [
+        0.8691,
+        0.16,
+        1.0706
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/cables.png"
+    },
+    {
+      "id": "space:corridor-corner",
+      "name": "corridor-corner",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor-corner.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        1,
+        1
+      ],
+      "sizeMeters": [
+        4,
+        4.25,
+        4
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -2
+      ],
+      "bboxMax": [
+        2,
+        4.25,
+        2
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor-corner.png"
+    },
+    {
+      "id": "space:corridor-end",
+      "name": "corridor-end",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor-end.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        1,
+        1
+      ],
+      "sizeMeters": [
+        4,
+        4.25,
+        4
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -2
+      ],
+      "bboxMax": [
+        2,
+        4.25,
+        2
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor-end.png"
+    },
+    {
+      "id": "space:corridor-intersection",
+      "name": "corridor-intersection",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor-intersection.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        1,
+        1
+      ],
+      "sizeMeters": [
+        4,
+        4.05,
+        4
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -2
+      ],
+      "bboxMax": [
+        2,
+        4.05,
+        2
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor-intersection.png"
+    },
+    {
+      "id": "space:corridor-junction",
+      "name": "corridor-junction",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor-junction.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        1,
+        1
+      ],
+      "sizeMeters": [
+        4.0058,
+        4.25,
+        4
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -2
+      ],
+      "bboxMax": [
+        2.0058,
+        4.25,
+        2
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor-junction.png"
+    },
+    {
+      "id": "space:corridor-transition",
+      "name": "corridor-transition",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor-transition.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        2,
+        2
+      ],
+      "sizeMeters": [
+        8,
+        4.25,
+        8
+      ],
+      "bboxMin": [
+        -6,
+        0,
+        -4
+      ],
+      "bboxMax": [
+        2,
+        4.25,
+        4
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor-transition.png"
+    },
+    {
+      "id": "space:corridor-wide-corner",
+      "name": "corridor-wide-corner",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor-wide-corner.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        2,
+        2
+      ],
+      "sizeMeters": [
+        8,
+        4.25,
+        8
+      ],
+      "bboxMin": [
+        -4,
+        0,
+        -4
+      ],
+      "bboxMax": [
+        4,
+        4.25,
+        4
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor-wide-corner.png"
+    },
+    {
+      "id": "space:corridor-wide-end",
+      "name": "corridor-wide-end",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor-wide-end.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        2,
+        2
+      ],
+      "sizeMeters": [
+        8,
+        4.25,
+        8
+      ],
+      "bboxMin": [
+        -4,
+        0,
+        -4
+      ],
+      "bboxMax": [
+        4,
+        4.25,
+        4
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor-wide-end.png"
+    },
+    {
+      "id": "space:corridor-wide-intersection",
+      "name": "corridor-wide-intersection",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor-wide-intersection.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        2,
+        2
+      ],
+      "sizeMeters": [
+        8,
+        4.05,
+        8
+      ],
+      "bboxMin": [
+        -4,
+        0,
+        -4
+      ],
+      "bboxMax": [
+        4,
+        4.05,
+        4
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor-wide-intersection.png"
+    },
+    {
+      "id": "space:corridor-wide-junction",
+      "name": "corridor-wide-junction",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor-wide-junction.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        2,
+        2
+      ],
+      "sizeMeters": [
+        8,
+        4.25,
+        8
+      ],
+      "bboxMin": [
+        -4,
+        0,
+        -4
+      ],
+      "bboxMax": [
+        4,
+        4.25,
+        4
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor-wide-junction.png"
+    },
+    {
+      "id": "space:corridor-wide",
+      "name": "corridor-wide",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor-wide.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        2,
+        2
+      ],
+      "sizeMeters": [
+        8,
+        4.25,
+        8
+      ],
+      "bboxMin": [
+        -4,
+        0,
+        -4
+      ],
+      "bboxMax": [
+        4,
+        4.25,
+        4
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor-wide.png"
+    },
+    {
+      "id": "space:corridor",
+      "name": "corridor",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/corridor.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        1,
+        1
+      ],
+      "sizeMeters": [
+        4,
+        4.25,
+        4
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -2
+      ],
+      "bboxMax": [
+        2,
+        4.25,
+        2
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/corridor.png"
+    },
+    {
+      "id": "space:gate-door-window",
+      "name": "gate-door-window",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/gate-door-window.glb",
+      "kind": "doorway",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4.2,
+        4.6207,
+        1.4
+      ],
+      "bboxMin": [
+        -2.1,
+        0,
+        -0.7
+      ],
+      "bboxMax": [
+        2.1,
+        4.6207,
+        0.7
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/gate-door-window.png"
+    },
+    {
+      "id": "space:gate-door",
+      "name": "gate-door",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/gate-door.glb",
+      "kind": "doorway",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4.2,
+        4.6207,
+        1.4
+      ],
+      "bboxMin": [
+        -2.1,
+        0,
+        -0.7
+      ],
+      "bboxMax": [
+        2.1,
+        4.6207,
+        0.7
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/gate-door.png"
+    },
+    {
+      "id": "space:gate-lasers",
+      "name": "gate-lasers",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/gate-lasers.glb",
+      "kind": "doorway",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4.2,
+        4.6207,
+        1.4
+      ],
+      "bboxMin": [
+        -2.1,
+        0,
+        -0.7
+      ],
+      "bboxMax": [
+        2.1,
+        4.6207,
+        0.7
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/gate-lasers.png"
+    },
+    {
+      "id": "space:gate",
+      "name": "gate",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/gate.glb",
+      "kind": "doorway",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4.2,
+        4.6207,
+        1.4
+      ],
+      "bboxMin": [
+        -2.1,
+        0,
+        -0.7
+      ],
+      "bboxMax": [
+        2.1,
+        4.6207,
+        0.7
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/gate.png"
+    },
+    {
+      "id": "space:room-corner",
+      "name": "room-corner",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/room-corner.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        3,
+        3
+      ],
+      "sizeMeters": [
+        12,
+        4.25,
+        12
+      ],
+      "bboxMin": [
+        -6,
+        0,
+        -6
+      ],
+      "bboxMax": [
+        6,
+        4.25,
+        6
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/room-corner.png"
+    },
+    {
+      "id": "space:room-large-variation",
+      "name": "room-large-variation",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/room-large-variation.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        5,
+        5
+      ],
+      "sizeMeters": [
+        20,
+        4.25,
+        20
+      ],
+      "bboxMin": [
+        -10,
+        0,
+        -10
+      ],
+      "bboxMax": [
+        10,
+        4.25,
+        10
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/room-large-variation.png"
+    },
+    {
+      "id": "space:room-large",
+      "name": "room-large",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/room-large.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        5,
+        5
+      ],
+      "sizeMeters": [
+        20.001,
+        4.25,
+        20
+      ],
+      "bboxMin": [
+        -10.001,
+        0,
+        -10
+      ],
+      "bboxMax": [
+        10,
+        4.25,
+        10
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/room-large.png"
+    },
+    {
+      "id": "space:room-small-variation",
+      "name": "room-small-variation",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/room-small-variation.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        3,
+        3
+      ],
+      "sizeMeters": [
+        12,
+        4.25,
+        12
+      ],
+      "bboxMin": [
+        -6,
+        0,
+        -6
+      ],
+      "bboxMax": [
+        6,
+        4.25,
+        6
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/room-small-variation.png"
+    },
+    {
+      "id": "space:room-small",
+      "name": "room-small",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/room-small.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        3,
+        3
+      ],
+      "sizeMeters": [
+        12,
+        4.25,
+        12
+      ],
+      "bboxMin": [
+        -6,
+        0,
+        -6
+      ],
+      "bboxMax": [
+        6,
+        4.25,
+        6
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/room-small.png"
+    },
+    {
+      "id": "space:room-wide-variation",
+      "name": "room-wide-variation",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/room-wide-variation.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        5,
+        3
+      ],
+      "sizeMeters": [
+        20,
+        4.25,
+        12
+      ],
+      "bboxMin": [
+        -10,
+        0,
+        -6
+      ],
+      "bboxMax": [
+        10,
+        4.25,
+        6
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/room-wide-variation.png"
+    },
+    {
+      "id": "space:room-wide",
+      "name": "room-wide",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/room-wide.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        5,
+        3
+      ],
+      "sizeMeters": [
+        20,
+        4.25,
+        12
+      ],
+      "bboxMin": [
+        -10,
+        0,
+        -6
+      ],
+      "bboxMax": [
+        10,
+        4.25,
+        6
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/room-wide.png"
+    },
+    {
+      "id": "space:template-corner",
+      "name": "template-corner",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-corner.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        1,
+        1
+      ],
+      "sizeMeters": [
+        4,
+        4.25,
+        4
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -2
+      ],
+      "bboxMax": [
+        2,
+        4.25,
+        2
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-corner.png"
+    },
+    {
+      "id": "space:template-detail",
+      "name": "template-detail",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-detail.glb",
+      "kind": "deco",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        1.56,
+        4.2333,
+        1.56
+      ],
+      "bboxMin": [
+        -0.78,
+        0,
+        -0.78
+      ],
+      "bboxMax": [
+        0.78,
+        4.2333,
+        0.78
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-detail.png"
+    },
+    {
+      "id": "space:template-floor-big",
+      "name": "template-floor-big",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-floor-big.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        2,
+        2
+      ],
+      "sizeMeters": [
+        8,
+        4.2333,
+        8
+      ],
+      "bboxMin": [
+        -4,
+        0,
+        -4
+      ],
+      "bboxMax": [
+        4,
+        4.2333,
+        4
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-floor-big.png"
+    },
+    {
+      "id": "space:template-floor-detail-a",
+      "name": "template-floor-detail-a",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-floor-detail-a.glb",
+      "kind": "floor-decal",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4,
+        0,
+        4
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -2
+      ],
+      "bboxMax": [
+        2,
+        0,
+        2
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-floor-detail-a.png"
+    },
+    {
+      "id": "space:template-floor-detail",
+      "name": "template-floor-detail",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-floor-detail.glb",
+      "kind": "floor-decal",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4,
+        0.1125,
+        4
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -2
+      ],
+      "bboxMax": [
+        2,
+        0.1125,
+        2
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-floor-detail.png"
+    },
+    {
+      "id": "space:template-floor-layer-hole",
+      "name": "template-floor-layer-hole",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-floor-layer-hole.glb",
+      "kind": "floor-decal",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4.2,
+        3.4,
+        4.2
+      ],
+      "bboxMin": [
+        -2.1,
+        0,
+        -2.1
+      ],
+      "bboxMax": [
+        2.1,
+        3.4,
+        2.1
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-floor-layer-hole.png"
+    },
+    {
+      "id": "space:template-floor-layer-raised",
+      "name": "template-floor-layer-raised",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-floor-layer-raised.glb",
+      "kind": "floor-decal",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4.2,
+        3.4,
+        4.2
+      ],
+      "bboxMin": [
+        -2.1,
+        0,
+        -2.1
+      ],
+      "bboxMax": [
+        2.1,
+        3.4,
+        2.1
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-floor-layer-raised.png"
+    },
+    {
+      "id": "space:template-floor-layer",
+      "name": "template-floor-layer",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-floor-layer.glb",
+      "kind": "floor-decal",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4.2,
+        0.4,
+        4.2
+      ],
+      "bboxMin": [
+        -2.1,
+        0,
+        -2.1
+      ],
+      "bboxMax": [
+        2.1,
+        0.4,
+        2.1
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-floor-layer.png"
+    },
+    {
+      "id": "space:template-floor",
+      "name": "template-floor",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-floor.glb",
+      "kind": "module",
+      "occupiesCells": true,
+      "footprintCells": [
+        1,
+        1
+      ],
+      "sizeMeters": [
+        4,
+        0,
+        4
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -2
+      ],
+      "bboxMax": [
+        2,
+        0,
+        2
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-floor.png"
+    },
+    {
+      "id": "space:template-wall-corner",
+      "name": "template-wall-corner",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-wall-corner.glb",
+      "kind": "wall-corner",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        1.001,
+        4.05,
+        1.001
+      ],
+      "bboxMin": [
+        -1.001,
+        0,
+        -1.001
+      ],
+      "bboxMax": [
+        0,
+        4.05,
+        0
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-wall-corner.png"
+    },
+    {
+      "id": "space:template-wall-detail-a",
+      "name": "template-wall-detail-a",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-wall-detail-a.glb",
+      "kind": "wall",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4,
+        4.25,
+        1.369
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -1.369
+      ],
+      "bboxMax": [
+        2,
+        4.25,
+        0
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-wall-detail-a.png"
+    },
+    {
+      "id": "space:template-wall-half",
+      "name": "template-wall-half",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-wall-half.glb",
+      "kind": "wall",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        2,
+        4.05,
+        1.001
+      ],
+      "bboxMin": [
+        -1,
+        0,
+        -1.001
+      ],
+      "bboxMax": [
+        1,
+        4.05,
+        0
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-wall-half.png"
+    },
+    {
+      "id": "space:template-wall-stairs",
+      "name": "template-wall-stairs",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-wall-stairs.glb",
+      "kind": "wall-trim",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4.2,
+        4.7,
+        0.7754
+      ],
+      "bboxMin": [
+        -2.1,
+        0,
+        -0.7754
+      ],
+      "bboxMax": [
+        2.1,
+        4.7,
+        0
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-wall-stairs.png"
+    },
+    {
+      "id": "space:template-wall-top",
+      "name": "template-wall-top",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-wall-top.glb",
+      "kind": "wall-trim",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4.2,
+        4.7,
+        0.7754
+      ],
+      "bboxMin": [
+        -2.1,
+        0,
+        -0.7754
+      ],
+      "bboxMax": [
+        2.1,
+        4.7,
+        0
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-wall-top.png"
+    },
+    {
+      "id": "space:template-wall",
+      "name": "template-wall",
+      "file": "/kenney_modular-space-kit_1.0/Models/GLB format/template-wall.glb",
+      "kind": "wall",
+      "occupiesCells": false,
+      "footprintCells": null,
+      "sizeMeters": [
+        4,
+        4.25,
+        1.001
+      ],
+      "bboxMin": [
+        -2,
+        0,
+        -1.001
+      ],
+      "bboxMax": [
+        2,
+        4.25,
+        0
+      ],
+      "baseY": 0,
+      "preview": "/kenney_modular-space-kit_1.0/Previews/template-wall.png"
+    }
+  ]
+}
