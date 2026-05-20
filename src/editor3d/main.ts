@@ -1,22 +1,19 @@
-// 3D room editor. Top-down placement view for modules, walls, and decos with
-// 90° rotation, texture-variant cycling, and perimeter-doorway clicks. Saves
-// RoomTemplate3D JSON to rooms3d/<id>.json via the dev API.
+// 3D room editor. Live three.js preview for the placement view. Click-place /
+// right-click-erase / R to rotate / T to cycle texture / V to toggle to a
+// free-orbit preview. Saves RoomTemplate3D JSON to rooms3d/<id>.json via the
+// dev API.
 
-import type { DoorSide, DoorwayDef } from '../core/doorway';
+import type { DoorSide } from '../core/doorway';
 import { entriesByKind, getEntry, MANIFESTS, type EntryKind, type KitId, type ManifestEntry } from '../core3d/manifest';
 import {
-  buildOccupancyMask,
   canPlaceModule,
   clampRoomDim3D,
   DEFAULT_ROOM_DIM_3D,
-  effectiveFootprint,
   makeEmptyRoom3D,
   removeModuleAt,
   removeTopWallAt,
   resizeRoom3D,
   validateRoom3D,
-  type CellPlacement,
-  type DecoPlacement,
   type Kit3D,
   type RoomTemplate3D,
   type Rotation,
@@ -28,6 +25,7 @@ import {
   loadRoom3DList,
   saveRoom3D,
 } from '../core3d/room3dLoader';
+import { Preview3D, type CameraMode } from './preview3d';
 
 // -----------------------------------------------------------------------------
 // State
@@ -41,7 +39,7 @@ interface EditorState {
   rotation: Rotation;
   tex: TexVariant;
   selectedDecoIdx: number | null;
-  paletteTab: EntryKind; // 'module' | 'wall' | 'deco'
+  paletteTab: EntryKind;
   paletteKitFilter: 'auto' | KitId;
 }
 
@@ -58,7 +56,7 @@ const state: EditorState = {
 };
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
-const CELL_METERS = 4;
+const CELL = 4;
 const ROT_LABELS: readonly string[] = ['0° (N)', '90° (E)', '180° (S)', '270° (W)'];
 
 // -----------------------------------------------------------------------------
@@ -72,6 +70,7 @@ const $btnNew = $<HTMLButtonElement>('btn-new');
 const $btnSave = $<HTMLButtonElement>('btn-save');
 const $btnDuplicate = $<HTMLButtonElement>('btn-duplicate');
 const $btnDelete = $<HTMLButtonElement>('btn-delete');
+const $btnView = $<HTMLButtonElement>('btn-view');
 const $btnClearSelection = $<HTMLButtonElement>('btn-clear-selection');
 const $roomId = $<HTMLInputElement>('room-id');
 const $roomKit = $<HTMLSelectElement>('room-kit');
@@ -94,7 +93,28 @@ const $decoH = $<HTMLInputElement>('deco-h');
 const $decoRot = $<HTMLSelectElement>('deco-rot');
 const $decoDelete = $<HTMLButtonElement>('deco-delete');
 
-const ctx = $canvas.getContext('2d')!;
+// -----------------------------------------------------------------------------
+// Preview3D
+// -----------------------------------------------------------------------------
+
+const preview = new Preview3D($canvas, {
+  onAssetLoaded: () => {
+    // GLB / texture finished loading; rebuild so placeholders get replaced.
+    preview.setRoom(state.currentRoom);
+    pushHover();
+  },
+});
+
+function resizeCanvas(): void {
+  const wrap = $canvas.parentElement!;
+  const w = Math.max(64, wrap.clientWidth - 24);
+  const h = Math.max(64, wrap.clientHeight - 24);
+  $canvas.style.width = `${w}px`;
+  $canvas.style.height = `${h}px`;
+  preview.resize(w, h);
+}
+
+window.addEventListener('resize', () => resizeCanvas());
 
 // -----------------------------------------------------------------------------
 // Status / dirty
@@ -118,7 +138,7 @@ function markClean(): void {
 }
 
 // -----------------------------------------------------------------------------
-// Room list
+// Room list / load / save / delete / duplicate
 // -----------------------------------------------------------------------------
 
 function renderRoomList(): void {
@@ -147,6 +167,7 @@ async function openRoom(id: string): Promise<void> {
     state.currentRoom = room;
     state.dirty = false;
     state.selectedDecoIdx = null;
+    hideDecoPanel();
     syncRoomChrome();
     setStatus('Loaded', 'ok');
     renderAll();
@@ -170,25 +191,16 @@ function syncRoomChrome(): void {
   $roomKit.value = r.kit;
 }
 
-// -----------------------------------------------------------------------------
-// New / save / delete / duplicate
-// -----------------------------------------------------------------------------
-
 function newRoom(): void {
   if (state.dirty && !confirm('Discard unsaved changes?')) return;
   let id = prompt('New room id (lowercase letters, numbers, _ and -):', '');
   if (id == null) return;
   id = id.trim();
-  if (!ID_PATTERN.test(id)) {
-    alert('Invalid id — must match /^[a-z0-9][a-z0-9_-]{0,63}$/');
-    return;
-  }
-  if (state.roomList.includes(id)) {
-    alert('Room id already exists');
-    return;
-  }
+  if (!ID_PATTERN.test(id)) { alert('Invalid id'); return; }
+  if (state.roomList.includes(id)) { alert('Room id already exists'); return; }
   state.currentRoom = makeEmptyRoom3D(id);
   state.selectedDecoIdx = null;
+  hideDecoPanel();
   syncRoomChrome();
   markDirty();
 }
@@ -216,7 +228,7 @@ async function save(): Promise<void> {
 async function duplicate(): Promise<void> {
   const r = state.currentRoom;
   if (!r) return;
-  if (state.dirty && !confirm('Discard unsaved changes to the current room?')) return;
+  if (state.dirty && !confirm('Discard unsaved changes to current room?')) return;
   let id = prompt('Duplicate as:', r.id + '-copy');
   if (id == null) return;
   id = id.trim();
@@ -224,6 +236,7 @@ async function duplicate(): Promise<void> {
   if (state.roomList.includes(id)) { alert('Already exists'); return; }
   state.currentRoom = { ...structuredClone(r), id };
   state.selectedDecoIdx = null;
+  hideDecoPanel();
   syncRoomChrome();
   markDirty();
 }
@@ -237,6 +250,7 @@ async function del(): Promise<void> {
     state.roomList = state.roomList.filter((x) => x !== r.id);
     state.currentRoom = null;
     state.selectedDecoIdx = null;
+    hideDecoPanel();
     syncRoomChrome();
     renderAll();
     setStatus('Deleted', 'ok');
@@ -244,10 +258,6 @@ async function del(): Promise<void> {
     setStatus(`Delete failed: ${(err as Error).message}`, 'error');
   }
 }
-
-// -----------------------------------------------------------------------------
-// Resize / kit change
-// -----------------------------------------------------------------------------
 
 function applyDimChange(): void {
   const r = state.currentRoom;
@@ -257,6 +267,7 @@ function applyDimChange(): void {
   if (w === r.width && h === r.height) return;
   resizeRoom3D(r, w, h);
   state.selectedDecoIdx = null;
+  hideDecoPanel();
   syncRoomChrome();
   markDirty();
 }
@@ -280,8 +291,6 @@ function paletteEntries(): ManifestEntry[] {
   const filter = state.paletteKitFilter;
 
   if (tab === 'deco') {
-    // Decos: always show furniture, plus the room kit's decos (or all if no
-    // room is open or filter overrides).
     const result: ManifestEntry[] = [];
     if (filter === 'auto') {
       if (r) result.push(...entriesByKind(r.kit, 'deco'));
@@ -292,14 +301,8 @@ function paletteEntries(): ManifestEntry[] {
     return result;
   }
 
-  // Modules / walls: pull from the active kit only.
-  const kit: KitId =
-    filter !== 'auto'
-      ? filter
-      : r
-        ? r.kit
-        : 'dungeon';
-  if (kit === 'furniture') return []; // furniture only has decos
+  const kit: KitId = filter !== 'auto' ? filter : r ? r.kit : 'dungeon';
+  if (kit === 'furniture') return [];
   return entriesByKind(kit, tab);
 }
 
@@ -316,9 +319,7 @@ function renderPalette(): void {
       img.loading = 'lazy';
       chip.appendChild(img);
     } else {
-      const placeholder = document.createElement('div');
-      placeholder.style.flex = '1';
-      chip.appendChild(placeholder);
+      chip.appendChild(document.createElement('div'));
     }
     if (e.kind === 'module' && e.footprintCells) {
       const fp = document.createElement('div');
@@ -346,11 +347,13 @@ function selectEntry(e: ManifestEntry | null): void {
   }
   $selectedInfo.textContent = e ? `${e.id} (${e.kind})` : 'none';
   renderPalette();
+  pushHover();
 }
 
 function setRotation(r: Rotation): void {
   state.rotation = r;
   $rotIndicator.textContent = ROT_LABELS[r]!;
+  pushHover();
 }
 
 function setTex(t: TexVariant): void {
@@ -360,399 +363,39 @@ function setTex(t: TexVariant): void {
 }
 
 // -----------------------------------------------------------------------------
-// Canvas layout
+// Hit testing — convert canvas pointer → cell zone (top-down only)
 // -----------------------------------------------------------------------------
 
-interface CanvasLayout {
-  cellPx: number;        // pixels per cell
-  paddingPx: number;     // chrome (perimeter) thickness
-  originPx: number;      // top-left of the interior grid, in canvas pixels
-  width: number;
-  height: number;
-}
+type CellHit =
+  | { zone: 'interior'; cx: number; cy: number; ox: number; oy: number; worldX: number; worldZ: number }
+  | { zone: 'chrome'; side: DoorSide; pos: number }
+  | { zone: 'outside' };
 
-function computeLayout(): CanvasLayout {
+function canvasToHit(canvasX: number, canvasY: number): CellHit {
   const r = state.currentRoom;
-  const w = r?.width ?? DEFAULT_ROOM_DIM_3D;
-  const h = r?.height ?? DEFAULT_ROOM_DIM_3D;
-  // Fit into the available canvas-wrap area minus padding
-  const wrap = $canvas.parentElement!;
-  const availW = wrap.clientWidth - 32;
-  const availH = wrap.clientHeight - 32;
-  const denomW = w + 2; // +2 for perimeter chrome
-  const denomH = h + 2;
-  const cellByW = Math.floor(availW / denomW);
-  const cellByH = Math.floor(availH / denomH);
-  const cellPx = Math.max(24, Math.min(96, Math.min(cellByW, cellByH)));
-  const paddingPx = cellPx; // chrome is one cell wide
-  const widthPx = (w + 2) * cellPx;
-  const heightPx = (h + 2) * cellPx;
-  $canvas.width = widthPx;
-  $canvas.height = heightPx;
-  $canvas.style.width = `${widthPx}px`;
-  $canvas.style.height = `${heightPx}px`;
-  return {
-    cellPx,
-    paddingPx,
-    originPx: paddingPx,
-    width: widthPx,
-    height: heightPx,
-  };
-}
+  if (!r) return { zone: 'outside' };
+  const world = preview.canvasToWorld(canvasX, canvasY);
+  if (!world) return { zone: 'outside' };
 
-// -----------------------------------------------------------------------------
-// Image cache (Kenney preview PNGs)
-// -----------------------------------------------------------------------------
+  const cellXf = world.x / CELL;
+  const cellYf = world.z / CELL;
+  const cellX = Math.floor(cellXf);
+  const cellY = Math.floor(cellYf);
 
-const imageCache = new Map<string, HTMLImageElement>();
-
-function getImage(url: string): HTMLImageElement | null {
-  let img = imageCache.get(url);
-  if (img) return img.complete && img.naturalWidth > 0 ? img : null;
-  img = new Image();
-  img.src = url;
-  img.onload = () => render();
-  imageCache.set(url, img);
-  return img.complete && img.naturalWidth > 0 ? img : null;
-}
-
-// -----------------------------------------------------------------------------
-// Canvas rendering
-// -----------------------------------------------------------------------------
-
-function render(): void {
-  const layout = computeLayout();
-  ctx.clearRect(0, 0, layout.width, layout.height);
-
-  const r = state.currentRoom;
-  if (!r) {
-    ctx.fillStyle = '#9aa2ad';
-    ctx.font = '14px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('No room loaded. Click + to create one.', layout.width / 2, layout.height / 2);
-    return;
+  // Interior?
+  if (cellX >= 0 && cellX < r.width && cellY >= 0 && cellY < r.height) {
+    const ox = world.x - (cellX * CELL + CELL / 2);
+    const oy = world.z - (cellY * CELL + CELL / 2);
+    return { zone: 'interior', cx: cellX, cy: cellY, ox, oy, worldX: world.x, worldZ: world.z };
   }
 
-  drawChrome(layout, r);
-  drawInteriorGrid(layout, r);
-  drawCells(layout, r);
-  drawDecos(layout, r);
-  drawHover(layout, r);
-}
+  // Chrome (within 1 cell ring around the interior)?
+  if (cellX === -1 && cellY >= 0 && cellY < r.height) return { zone: 'chrome', side: 'W', pos: cellY };
+  if (cellX === r.width && cellY >= 0 && cellY < r.height) return { zone: 'chrome', side: 'E', pos: cellY };
+  if (cellY === -1 && cellX >= 0 && cellX < r.width) return { zone: 'chrome', side: 'N', pos: cellX };
+  if (cellY === r.height && cellX >= 0 && cellX < r.width) return { zone: 'chrome', side: 'S', pos: cellX };
 
-function drawChrome(layout: CanvasLayout, r: RoomTemplate3D): void {
-  const { cellPx, paddingPx, width, height } = layout;
-  ctx.fillStyle = '#5a6172';
-  // Top, bottom, left, right strips
-  ctx.fillRect(0, 0, width, paddingPx);
-  ctx.fillRect(0, height - paddingPx, width, paddingPx);
-  ctx.fillRect(0, 0, paddingPx, height);
-  ctx.fillRect(width - paddingPx, 0, paddingPx, height);
-  // Corners
-  ctx.fillStyle = '#1a1d23';
-  ctx.fillRect(0, 0, paddingPx, paddingPx);
-  ctx.fillRect(width - paddingPx, 0, paddingPx, paddingPx);
-  ctx.fillRect(0, height - paddingPx, paddingPx, paddingPx);
-  ctx.fillRect(width - paddingPx, height - paddingPx, paddingPx, paddingPx);
-
-  // Doorways
-  for (const d of r.doorways) {
-    for (let i = 0; i < d.width; i++) {
-      const cell = doorChromePixelRect(layout, r, d, i);
-      ctx.fillStyle = '#6ea8ff';
-      ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
-      ctx.fillStyle = '#15171c';
-      ctx.font = `${Math.floor(cellPx * 0.4)}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(d.side, cell.x + cell.w / 2, cell.y + cell.h / 2);
-    }
-  }
-}
-
-function doorChromePixelRect(
-  layout: CanvasLayout,
-  _r: RoomTemplate3D,
-  d: DoorwayDef,
-  i: number,
-): { x: number; y: number; w: number; h: number } {
-  const { cellPx, originPx } = layout;
-  switch (d.side) {
-    case 'N': return { x: originPx + (d.position + i) * cellPx, y: 0, w: cellPx, h: cellPx };
-    case 'S': return { x: originPx + (d.position + i) * cellPx, y: layout.height - cellPx, w: cellPx, h: cellPx };
-    case 'W': return { x: 0, y: originPx + (d.position + i) * cellPx, w: cellPx, h: cellPx };
-    case 'E': return { x: layout.width - cellPx, y: originPx + (d.position + i) * cellPx, w: cellPx, h: cellPx };
-  }
-}
-
-function drawInteriorGrid(layout: CanvasLayout, r: RoomTemplate3D): void {
-  const { cellPx, originPx } = layout;
-  ctx.fillStyle = '#2c2f38';
-  ctx.fillRect(originPx, originPx, r.width * cellPx, r.height * cellPx);
-  ctx.strokeStyle = '#383d49';
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= r.width; i++) {
-    const x = originPx + i * cellPx;
-    ctx.beginPath(); ctx.moveTo(x, originPx); ctx.lineTo(x, originPx + r.height * cellPx); ctx.stroke();
-  }
-  for (let i = 0; i <= r.height; i++) {
-    const y = originPx + i * cellPx;
-    ctx.beginPath(); ctx.moveTo(originPx, y); ctx.lineTo(originPx + r.width * cellPx, y); ctx.stroke();
-  }
-}
-
-function drawCells(layout: CanvasLayout, r: RoomTemplate3D): void {
-  const { cellPx, originPx } = layout;
-  const mask = buildOccupancyMask(r);
-
-  // Pass 1: shade cells covered by a multi-cell module's footprint
-  for (let y = 0; y < r.height; y++) {
-    for (let x = 0; x < r.width; x++) {
-      if (mask[y]![x]) {
-        ctx.fillStyle = 'rgba(110, 168, 255, 0.08)';
-        ctx.fillRect(originPx + x * cellPx, originPx + y * cellPx, cellPx, cellPx);
-      }
-    }
-  }
-
-  // Pass 2: modules (under walls)
-  for (let y = 0; y < r.height; y++) {
-    for (let x = 0; x < r.width; x++) {
-      for (const p of r.cells[y]![x]!) {
-        const e = getEntry(p.entryId);
-        if (e?.kind === 'module') drawModulePlacement(layout, r, x, y, p, e);
-      }
-    }
-  }
-
-  // Pass 3: walls (on top of modules)
-  for (let y = 0; y < r.height; y++) {
-    for (let x = 0; x < r.width; x++) {
-      for (const p of r.cells[y]![x]!) {
-        const e = getEntry(p.entryId);
-        if (e?.kind === 'wall') drawWallPlacement(layout, x, y, p, e);
-      }
-    }
-  }
-}
-
-function drawModulePlacement(
-  layout: CanvasLayout,
-  r: RoomTemplate3D,
-  x: number,
-  y: number,
-  p: CellPlacement,
-  e: ManifestEntry,
-): void {
-  const { cellPx, originPx } = layout;
-  const fp = e.footprintCells ?? [1, 1];
-  const [w, h] = effectiveFootprint(fp, p.rotation);
-  const px = originPx + x * cellPx;
-  const py = originPx + y * cellPx;
-  const pw = w * cellPx;
-  const ph = h * cellPx;
-
-  // Background fill so multi-cell modules read as one block
-  ctx.fillStyle = `rgba(110, 168, 255, ${0.06 + 0.04 * p.tex})`;
-  ctx.fillRect(px + 1, py + 1, pw - 2, ph - 2);
-
-  if (e.preview) {
-    const img = getImage(e.preview);
-    if (img) {
-      // Don't actually rotate the iso preview — it lies; show indicator instead.
-      const pad = Math.max(2, Math.floor(cellPx * 0.08));
-      ctx.drawImage(img, px + pad, py + pad, pw - 2 * pad, ph - 2 * pad);
-    }
-  }
-
-  // Rotation indicator (arrow at top edge of footprint, pointing in rotation dir)
-  drawRotationIndicator(ctx, px + pw / 2, py + pw / 2, p.rotation, cellPx * 0.6);
-
-  // Border
-  ctx.strokeStyle = '#6ea8ff';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
-
-  // Texture variant pip
-  ctx.fillStyle = '#b298f5';
-  ctx.fillRect(px + 4, py + 4, 8, 8);
-  ctx.fillStyle = '#15171c';
-  ctx.font = `${Math.floor(cellPx * 0.18)}px ui-monospace, monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(String(p.tex), px + 8, py + 8);
-  void r;
-}
-
-function drawWallPlacement(
-  layout: CanvasLayout,
-  x: number,
-  y: number,
-  p: CellPlacement,
-  _e: ManifestEntry,
-): void {
-  const { cellPx, originPx } = layout;
-  const cx = originPx + x * cellPx;
-  const cy = originPx + y * cellPx;
-  const thickness = Math.max(4, Math.floor(cellPx * 0.14));
-  ctx.fillStyle = '#e6e6e6';
-  switch (p.rotation) {
-    case 0: ctx.fillRect(cx, cy, cellPx, thickness); break;                                 // N (top)
-    case 1: ctx.fillRect(cx + cellPx - thickness, cy, thickness, cellPx); break;            // E (right)
-    case 2: ctx.fillRect(cx, cy + cellPx - thickness, cellPx, thickness); break;            // S (bottom)
-    case 3: ctx.fillRect(cx, cy, thickness, cellPx); break;                                 // W (left)
-  }
-  // Tex variant pip on the wall
-  ctx.fillStyle = '#b298f5';
-  const pipR = 4;
-  let pipX = cx + cellPx / 2;
-  let pipY = cy + cellPx / 2;
-  switch (p.rotation) {
-    case 0: pipY = cy + thickness / 2; break;
-    case 1: pipX = cx + cellPx - thickness / 2; break;
-    case 2: pipY = cy + cellPx - thickness / 2; break;
-    case 3: pipX = cx + thickness / 2; break;
-  }
-  ctx.beginPath(); ctx.arc(pipX, pipY, pipR, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#15171c';
-  ctx.font = `9px ui-monospace, monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(String(p.tex), pipX, pipY);
-}
-
-function drawRotationIndicator(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  rot: Rotation,
-  size: number,
-): void {
-  const r = size * 0.18;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-  ctx.beginPath();
-  const angle = (rot * Math.PI) / 2 - Math.PI / 2;
-  const tipX = cx + Math.cos(angle) * r;
-  const tipY = cy + Math.sin(angle) * r;
-  const baseLX = cx + Math.cos(angle + (Math.PI * 5) / 6) * r;
-  const baseLY = cy + Math.sin(angle + (Math.PI * 5) / 6) * r;
-  const baseRX = cx + Math.cos(angle - (Math.PI * 5) / 6) * r;
-  const baseRY = cy + Math.sin(angle - (Math.PI * 5) / 6) * r;
-  ctx.moveTo(tipX, tipY);
-  ctx.lineTo(baseLX, baseLY);
-  ctx.lineTo(baseRX, baseRY);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawDecos(layout: CanvasLayout, r: RoomTemplate3D): void {
-  const { cellPx, originPx } = layout;
-  r.decos.forEach((d, idx) => {
-    const e = getEntry(d.entryId);
-    const cxPx = originPx + (d.cellX + 0.5) * cellPx + (d.ox / CELL_METERS) * cellPx;
-    const cyPx = originPx + (d.cellY + 0.5) * cellPx + (d.oy / CELL_METERS) * cellPx;
-    const radius = Math.max(4, cellPx * 0.18);
-    ctx.beginPath();
-    ctx.arc(cxPx, cyPx, radius, 0, Math.PI * 2);
-    ctx.fillStyle = e?.mount === 'wall' ? '#d9b765' : '#7bc88a';
-    ctx.fill();
-    if (idx === state.selectedDecoIdx) {
-      ctx.strokeStyle = '#6ea8ff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    // Rotation arrow inside the dot
-    drawRotationIndicator(ctx, cxPx, cyPx, d.rotation, radius * 2);
-  });
-}
-
-let hover: { canvasX: number; canvasY: number } | null = null;
-
-function drawHover(layout: CanvasLayout, r: RoomTemplate3D): void {
-  if (!hover || !state.selectedEntry) return;
-  const e = state.selectedEntry;
-  const cell = canvasToCell(layout, hover.canvasX, hover.canvasY);
-  if (!cell || cell.zone !== 'interior') return;
-
-  if (e.kind === 'module' && e.footprintCells) {
-    const [w, h] = effectiveFootprint(e.footprintCells, state.rotation);
-    const px = layout.originPx + cell.cx * layout.cellPx;
-    const py = layout.originPx + cell.cy * layout.cellPx;
-    const ok = canPlaceModule(r, cell.cx, cell.cy, e.footprintCells, state.rotation);
-    ctx.strokeStyle = ok ? '#7bc88a' : '#d96b6b';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 4]);
-    ctx.strokeRect(px + 1, py + 1, w * layout.cellPx - 2, h * layout.cellPx - 2);
-    ctx.setLineDash([]);
-  } else if (e.kind === 'wall') {
-    const px = layout.originPx + cell.cx * layout.cellPx;
-    const py = layout.originPx + cell.cy * layout.cellPx;
-    const t = Math.max(4, Math.floor(layout.cellPx * 0.14));
-    ctx.fillStyle = 'rgba(110, 168, 255, 0.6)';
-    switch (state.rotation) {
-      case 0: ctx.fillRect(px, py, layout.cellPx, t); break;
-      case 1: ctx.fillRect(px + layout.cellPx - t, py, t, layout.cellPx); break;
-      case 2: ctx.fillRect(px, py + layout.cellPx - t, layout.cellPx, t); break;
-      case 3: ctx.fillRect(px, py, t, layout.cellPx); break;
-    }
-  } else if (e.kind === 'deco') {
-    const cxPx = hover.canvasX;
-    const cyPx = hover.canvasY;
-    ctx.fillStyle = 'rgba(123, 200, 138, 0.6)';
-    ctx.beginPath();
-    ctx.arc(cxPx, cyPx, Math.max(4, layout.cellPx * 0.18), 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Pointer → cell mapping
-// -----------------------------------------------------------------------------
-
-interface CellHit {
-  zone: 'interior' | 'chrome-N' | 'chrome-S' | 'chrome-E' | 'chrome-W' | 'corner' | 'outside';
-  cx: number;
-  cy: number;
-  perimPos: number; // for chrome zones, the position along the wall
-  // For decos, sub-cell offset in meters relative to cell centre
-  ox: number;
-  oy: number;
-}
-
-function canvasToCell(layout: CanvasLayout, canvasX: number, canvasY: number): CellHit | null {
-  const r = state.currentRoom;
-  if (!r) return null;
-  const { cellPx, paddingPx } = layout;
-  if (canvasX < 0 || canvasY < 0 || canvasX >= layout.width || canvasY >= layout.height) return null;
-
-  const ix = Math.floor((canvasX - paddingPx) / cellPx);
-  const iy = Math.floor((canvasY - paddingPx) / cellPx);
-
-  // Inside interior?
-  if (ix >= 0 && ix < r.width && iy >= 0 && iy < r.height) {
-    const localX = canvasX - paddingPx - ix * cellPx;
-    const localY = canvasY - paddingPx - iy * cellPx;
-    // ox/oy relative to cell centre in meters (-2..+2)
-    const ox = (localX / cellPx - 0.5) * CELL_METERS;
-    const oy = (localY / cellPx - 0.5) * CELL_METERS;
-    return { zone: 'interior', cx: ix, cy: iy, perimPos: -1, ox, oy };
-  }
-
-  // Chrome zones
-  const inTop = canvasY < paddingPx;
-  const inBot = canvasY >= layout.height - paddingPx;
-  const inLeft = canvasX < paddingPx;
-  const inRight = canvasX >= layout.width - paddingPx;
-
-  if (inTop && (inLeft || inRight)) return { zone: 'corner', cx: -1, cy: -1, perimPos: -1, ox: 0, oy: 0 };
-  if (inBot && (inLeft || inRight)) return { zone: 'corner', cx: -1, cy: -1, perimPos: -1, ox: 0, oy: 0 };
-
-  if (inTop) return { zone: 'chrome-N', cx: ix, cy: -1, perimPos: ix, ox: 0, oy: 0 };
-  if (inBot) return { zone: 'chrome-S', cx: ix, cy: r.height, perimPos: ix, ox: 0, oy: 0 };
-  if (inLeft) return { zone: 'chrome-W', cx: -1, cy: iy, perimPos: iy, ox: 0, oy: 0 };
-  if (inRight) return { zone: 'chrome-E', cx: r.width, cy: iy, perimPos: iy, ox: 0, oy: 0 };
-
-  return { zone: 'outside', cx: -1, cy: -1, perimPos: -1, ox: 0, oy: 0 };
+  return { zone: 'outside' };
 }
 
 // -----------------------------------------------------------------------------
@@ -776,12 +419,9 @@ function placeWall(cx: number, cy: number): void {
   if (!r || !e || e.kind !== 'wall') return;
   const stack = r.cells[cy]?.[cx];
   if (!stack) return;
-  // Replace any existing wall at the same rotation in this cell.
   for (let i = stack.length - 1; i >= 0; i--) {
     const ex = getEntry(stack[i]!.entryId);
-    if (ex?.kind === 'wall' && stack[i]!.rotation === state.rotation) {
-      stack.splice(i, 1);
-    }
+    if (ex?.kind === 'wall' && stack[i]!.rotation === state.rotation) stack.splice(i, 1);
   }
   stack.push({ entryId: e.id, rotation: state.rotation, tex: state.tex });
   markDirty();
@@ -801,55 +441,50 @@ function placeDeco(cx: number, cy: number, ox: number, oy: number): void {
     rotation: state.rotation,
   });
   state.selectedDecoIdx = r.decos.length - 1;
+  showDecoPanel(state.selectedDecoIdx);
   markDirty();
 }
 
-function eraseAt(cx: number, cy: number, canvasX: number, canvasY: number): void {
+function eraseAt(cx: number, cy: number, ox: number, oy: number): void {
   const r = state.currentRoom;
   if (!r) return;
-  // Priority: hit-test decos first (they're on top visually)
-  const layout = lastLayout;
-  if (layout) {
-    const hit = pickDeco(layout, r, canvasX, canvasY);
-    if (hit >= 0) {
-      r.decos.splice(hit, 1);
-      state.selectedDecoIdx = null;
-      $decoPanel.classList.add('hidden');
-      markDirty();
-      return;
-    }
-  }
-  // Then walls, then modules
-  if (removeTopWallAt(r, cx, cy)) {
+  const idx = pickDeco(cx, cy, ox, oy);
+  if (idx >= 0) {
+    r.decos.splice(idx, 1);
+    if (state.selectedDecoIdx === idx) hideDecoPanel();
+    else if (state.selectedDecoIdx != null && idx < state.selectedDecoIdx) state.selectedDecoIdx--;
     markDirty();
     return;
   }
+  if (removeTopWallAt(r, cx, cy)) { markDirty(); return; }
   removeModuleAt(r, cx, cy);
   markDirty();
 }
 
-function pickDeco(layout: CanvasLayout, r: RoomTemplate3D, canvasX: number, canvasY: number): number {
-  const { cellPx, originPx } = layout;
-  const radius = Math.max(4, cellPx * 0.18);
-  for (let i = r.decos.length - 1; i >= 0; i--) {
-    const d = r.decos[i]!;
-    const cxPx = originPx + (d.cellX + 0.5) * cellPx + (d.ox / CELL_METERS) * cellPx;
-    const cyPx = originPx + (d.cellY + 0.5) * cellPx + (d.oy / CELL_METERS) * cellPx;
-    const dx = canvasX - cxPx;
-    const dy = canvasY - cyPx;
-    if (dx * dx + dy * dy <= radius * radius) return i;
-  }
-  return -1;
+// Distance-based deco hit-test in world coords (XZ plane). ox/oy = sub-cell
+// offsets in meters; we use the cell-center + offsets as the hit point.
+function pickDeco(cx: number, cy: number, ox: number, oy: number): number {
+  const r = state.currentRoom;
+  if (!r) return -1;
+  const hitX = cx * CELL + CELL / 2 + ox;
+  const hitZ = cy * CELL + CELL / 2 + oy;
+  const RADIUS = 0.7; // meters
+  let best = -1;
+  let bestDist = RADIUS * RADIUS;
+  r.decos.forEach((d, idx) => {
+    const dx = hitX - (d.cellX * CELL + CELL / 2 + d.ox);
+    const dz = hitZ - (d.cellY * CELL + CELL / 2 + d.oy);
+    const dsq = dx * dx + dz * dz;
+    if (dsq < bestDist) { bestDist = dsq; best = idx; }
+  });
+  return best;
 }
 
-function toggleDoorway(zone: 'chrome-N' | 'chrome-S' | 'chrome-E' | 'chrome-W', pos: number): void {
+function toggleDoorway(side: DoorSide, pos: number): void {
   const r = state.currentRoom;
   if (!r) return;
-  if (pos < 0) return;
-  const side = zone.slice(-1) as DoorSide;
   const wallLen = side === 'N' || side === 'S' ? r.width : r.height;
   if (pos < 0 || pos >= wallLen) return;
-  // Toggle: if a doorway covers this position, remove it; otherwise add a 1-cell doorway.
   const existing = r.doorways.findIndex((d) => d.side === side && pos >= d.position && pos < d.position + d.width);
   if (existing >= 0) {
     r.doorways.splice(existing, 1);
@@ -870,18 +505,18 @@ function showDecoPanel(idx: number): void {
   const d = r.decos[idx];
   if (!d) return;
   state.selectedDecoIdx = idx;
-  $decoOx.value = String(d.ox.toFixed(2));
-  $decoOy.value = String(d.oy.toFixed(2));
-  $decoH.value = String(d.height.toFixed(2));
+  $decoOx.value = d.ox.toFixed(2);
+  $decoOy.value = d.oy.toFixed(2);
+  $decoH.value = d.height.toFixed(2);
   $decoRot.value = String(d.rotation);
   $decoPanel.classList.remove('hidden');
-  render();
+  preview.setSelectedDeco(idx);
 }
 
 function hideDecoPanel(): void {
   state.selectedDecoIdx = null;
   $decoPanel.classList.add('hidden');
-  render();
+  preview.setSelectedDeco(null);
 }
 
 function applyDecoEdit(): void {
@@ -905,57 +540,66 @@ function deleteSelectedDeco(): void {
 }
 
 // -----------------------------------------------------------------------------
+// Hover
+// -----------------------------------------------------------------------------
+
+let lastHover: { canvasX: number; canvasY: number } | null = null;
+
+function pushHover(): void {
+  if (preview.getMode() !== 'top' || !lastHover || !state.selectedEntry) {
+    preview.setHover(null);
+    return;
+  }
+  const r = state.currentRoom;
+  if (!r) { preview.setHover(null); return; }
+  const world = preview.canvasToWorld(lastHover.canvasX, lastHover.canvasY);
+  if (!world) { preview.setHover(null); return; }
+  const e = state.selectedEntry;
+  let valid: boolean | undefined;
+  if (e.kind === 'module' && e.footprintCells) {
+    const cx = Math.floor(world.x / CELL);
+    const cy = Math.floor(world.z / CELL);
+    valid = canPlaceModule(r, cx, cy, e.footprintCells, state.rotation);
+  }
+  preview.setHover({ worldX: world.x, worldZ: world.z, selected: e, rotation: state.rotation, valid });
+}
+
+// -----------------------------------------------------------------------------
 // Mouse handlers
 // -----------------------------------------------------------------------------
 
-let lastLayout: CanvasLayout | null = null;
-
 function eventCanvasXY(ev: MouseEvent): { x: number; y: number } {
   const rect = $canvas.getBoundingClientRect();
-  const scaleX = $canvas.width / rect.width;
-  const scaleY = $canvas.height / rect.height;
-  return { x: (ev.clientX - rect.left) * scaleX, y: (ev.clientY - rect.top) * scaleY };
+  return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
 }
 
 $canvas.addEventListener('mousemove', (ev) => {
   const { x, y } = eventCanvasXY(ev);
-  hover = { canvasX: x, canvasY: y };
-  render();
+  lastHover = { canvasX: x, canvasY: y };
+  pushHover();
 });
-$canvas.addEventListener('mouseleave', () => { hover = null; render(); });
-
+$canvas.addEventListener('mouseleave', () => { lastHover = null; preview.setHover(null); });
 $canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
 $canvas.addEventListener('mousedown', (ev) => {
+  if (preview.getMode() !== 'top') return; // orbit mode = preview only
   const r = state.currentRoom;
   if (!r) return;
-  const layout = lastLayout ?? computeLayout();
   const { x, y } = eventCanvasXY(ev);
-  const hit = canvasToCell(layout, x, y);
-  if (!hit) return;
+  const hit = canvasToHit(x, y);
 
-  // Right-click erase (interior only)
   if (ev.button === 2) {
-    if (hit.zone === 'interior') eraseAt(hit.cx, hit.cy, x, y);
+    if (hit.zone === 'interior') eraseAt(hit.cx, hit.cy, hit.ox, hit.oy);
     return;
   }
 
-  // Chrome click → toggle doorway
-  if (hit.zone === 'chrome-N' || hit.zone === 'chrome-S' || hit.zone === 'chrome-E' || hit.zone === 'chrome-W') {
-    toggleDoorway(hit.zone, hit.perimPos);
-    return;
-  }
-
+  if (hit.zone === 'chrome') { toggleDoorway(hit.side, hit.pos); return; }
   if (hit.zone !== 'interior') return;
 
-  // Click on an existing deco selects it (overrides placement).
-  const decoIdx = pickDeco(layout, r, x, y);
-  if (decoIdx >= 0) {
-    showDecoPanel(decoIdx);
-    return;
-  }
+  // Click on existing deco → select it.
+  const idx = pickDeco(hit.cx, hit.cy, hit.ox, hit.oy);
+  if (idx >= 0) { showDecoPanel(idx); return; }
 
-  // Otherwise place based on selection.
   const e = state.selectedEntry;
   if (!e) return;
   if (e.kind === 'module') placeModule(hit.cx, hit.cy);
@@ -964,11 +608,21 @@ $canvas.addEventListener('mousedown', (ev) => {
 });
 
 // -----------------------------------------------------------------------------
+// View mode toggle
+// -----------------------------------------------------------------------------
+
+function toggleView(): void {
+  const next: CameraMode = preview.getMode() === 'top' ? 'orbit' : 'top';
+  preview.setMode(next);
+  $btnView.textContent = `View: ${next}`;
+  pushHover();
+}
+
+// -----------------------------------------------------------------------------
 // Keyboard
 // -----------------------------------------------------------------------------
 
 document.addEventListener('keydown', (ev) => {
-  // Skip if typing in an input
   const tgt = ev.target as HTMLElement | null;
   if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'SELECT' || tgt.tagName === 'TEXTAREA')) return;
 
@@ -979,12 +633,14 @@ document.addEventListener('keydown', (ev) => {
   }
   if (ev.key === 'r' || ev.key === 'R') {
     setRotation(((state.rotation + 1) % 4) as Rotation);
-    render();
     return;
   }
   if (ev.key === 't' || ev.key === 'T') {
     setTex(((state.tex + 1) % 3) as TexVariant);
-    render();
+    return;
+  }
+  if (ev.key === 'v' || ev.key === 'V') {
+    toggleView();
     return;
   }
   if (ev.key === 'Escape') {
@@ -1025,7 +681,7 @@ function renderValidation(): void {
   const items: [string, string][] = [
     ['ID', r.id],
     ['Kit', r.kit],
-    ['Size', `${r.width} × ${r.height} cells (${r.width * CELL_METERS} × ${r.height * CELL_METERS} m)`],
+    ['Size', `${r.width} × ${r.height} cells (${r.width * CELL} × ${r.height * CELL} m)`],
     ['Modules', String(moduleCount)],
     ['Walls', String(wallCount)],
     ['Decos', String(r.decos.length)],
@@ -1043,26 +699,22 @@ function renderValidation(): void {
 // -----------------------------------------------------------------------------
 
 function renderAll(): void {
-  lastLayout = computeLayout();
-  render();
+  preview.setRoom(state.currentRoom);
   renderValidation();
   renderPalette();
   renderRoomList();
+  pushHover();
 }
 
-window.addEventListener('resize', () => {
-  lastLayout = computeLayout();
-  render();
-});
-
 // -----------------------------------------------------------------------------
-// Wire up DOM
+// Wire DOM
 // -----------------------------------------------------------------------------
 
 $btnNew.onclick = () => newRoom();
 $btnSave.onclick = () => void save();
 $btnDuplicate.onclick = () => void duplicate();
 $btnDelete.onclick = () => void del();
+$btnView.onclick = () => toggleView();
 $btnClearSelection.onclick = () => selectEntry(null);
 $roomW.onchange = () => applyDimChange();
 $roomH.onchange = () => applyDimChange();
@@ -1093,16 +745,18 @@ async function boot(): Promise<void> {
   setStatus('Loading…');
   setRotation(0);
   setTex(0);
+  resizeCanvas();
   try {
     await refreshRoomList();
   } catch (err) {
     setStatus(`Could not list rooms: ${(err as Error).message}`, 'error');
   }
   setStatus(state.roomList.length === 0 ? 'No 3D rooms yet — click + to create one.' : 'Ready');
-  // Sanity-check the manifest is loaded (3 kits)
   console.info('[editor3d] manifests:', Object.keys(MANIFESTS).map((k) => `${k}=${MANIFESTS[k as KitId].entries.length}`).join(', '));
   syncRoomChrome();
   renderAll();
+  // After first paint, the canvas-wrap finally has its real size; resize again.
+  requestAnimationFrame(() => resizeCanvas());
 }
 
 void boot();

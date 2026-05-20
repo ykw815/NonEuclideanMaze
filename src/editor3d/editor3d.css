@@ -235,7 +235,8 @@ canvas {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 280px;
+  height: 220px;
+  flex-shrink: 0;
 }
 .palette-header {
   display: flex;
