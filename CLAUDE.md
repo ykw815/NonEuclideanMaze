@@ -113,15 +113,19 @@ Explicitly **not** goals for the prototype:
 | 3D art             | Kenney modular-dungeon-kit + modular-space-kit + furniture-kit |
 | Static asset dir   | `asset/` (Vite `publicDir`), not `public/`                |
 | 3D cell size       | **1 cell = 4 m world units** (matches Kenney's grid)      |
-| 3D rotation        | Modules + decos rotate in 90° steps only (0/1/2/3)         |
-| 3D module footprint| Always N × M whole cells. Anchor cell stores the placement; covered cells are marked occupied |
-| 3D walls           | **Author seals rooms manually** with wall modules. No auto-wall — some modules have integral walls and corner variations |
-| 3D texture variant | Each kit ships 3 textures (`colormap`, `variation-a`, `variation-b`). Stored per cell as `tex: 0\|1\|2`; renderer swaps the colormap material |
+| 3D rotation        | Modules / walls / decos all rotate in 90° steps only (0/1/2/3) |
+| 3D module footprint| Always N × M whole cells. Anchor cell stores the placement; covered cells are marked occupied. **Multiple placements per cell are allowed** (e.g., floor + walls + a floor-detail can stack) |
+| 3D walls           | Walls live in a cell. Their **rotation picks which edge** of the cell the wall faces (0=N, 1=E, 2=S, 3=W), with "center" available as a 5th option for free-standing walls inside a room. **No auto-wall** — authors seal rooms manually because some kit modules have integral walls and corner variations |
+| 3D texture variant | Each kit ships 3 textures (`colormap`, `variation-a`, `variation-b`). Stored per placement as `tex: 0\|1\|2`; renderer swaps the colormap material |
 | 3D room kit        | One kit per room, but the maze freely mixes dungeon + space rooms (the biome flip is itself a non-Euclidean cue) |
-| 3D deco            | Always sub-cell, freely placed in (x, y, z). Z auto-snaps to the highest surface beneath at placement time; author can nudge if the model's origin isn't at its base |
+| 3D deco            | Sub-cell free placement. Fields: `(cellX, cellY, ox, oy, height, rotation)` — `ox/oy` are sub-cell offsets in meters (X/Z plane), `height` is world Y in meters. Editor seeds `height` from the manifest's `defaultHeight` (0 for floor, 1.5 for wall-mounted) and the author tunes all three axes. **No auto-snap from neighbours.** |
 | 3D vertical        | **Flat maze for the prototype.** No stairs, no multi-floor. Stairs models are excluded from the manifest |
+| 3D coordinate system | **Y is up** (three.js standard). World axes: X right, Y up, Z forward. The editor's top-down screen maps screen-X → world-X and screen-Y → world-Z. Cell `cells[y][x]` covers world region `X ∈ [x·4, (x+1)·4]`, `Z ∈ [y·4, (y+1)·4]` |
+| 3D entry kinds     | **Only three**: `module` (cell-occupying), `wall` (edge-mounted, includes corners/trim and the optional `gate.glb`), `deco` (sub-cell). Other gate-* variants are excluded — we have no locked-door concept |
+| 3D doorways        | Declared via editor perimeter chrome clicks (same as 2D). The renderer does NOT auto-place a gate mesh — the kit's modules fit cleanly without one. Authors who want flavour place `gate.glb` manually as a wall |
 | 3D player model    | `asset/Butter Robot.glb` (~0.93 m tall, 48 meshes, **no animations**). Yaw the root node by camera yaw; no per-limb motion |
 | 3D player POV      | First-person. Debug top-down view toggled by **Ctrl+Shift+D** (no URL flag — toggling at runtime preserves whatever bug state was on screen) |
+| 3D editor views    | Two modes: **(a) top-down orthographic** for module placement (grid-aligned, primary mode); **(b) free-orbit perspective preview** for verifying deco placement and look-and-feel. View B is read-only |
 
 ## Glossary
 
@@ -150,22 +154,31 @@ Explicitly **not** goals for the prototype:
 - **Editor perimeter chrome**: the 1-cell-thick frame rendered around the
   interior grid in the editor *only*. Not part of the room data. Exists so
   clicking the appropriate edge cell toggles a doorway on that side.
-- **Module (3D)**: a GLB mesh from a Kenney modular kit that occupies an
-  N × M block of cells. Always rotated in 90° steps. Some modules already
-  include integral walls / corner pieces — there is no auto-wall pass in 3D.
+- **Module (3D)**: a GLB mesh that occupies an N × M block of cells.
+  Always rotated in 90° steps. Some modules include integral walls or
+  corner pieces — there is no auto-wall pass in 3D.
+- **Wall (3D)**: an edge-mounted GLB that lives in a cell, with rotation
+  picking which face of the cell it sits on (0=N, 1=E, 2=S, 3=W). Walls
+  may be placed in interior cells, not just at the room perimeter, to
+  carve sub-shapes. Includes the optional `gate.glb` decorative arch.
+- **Deco (3D)**: a sub-cell prop placed within a cell with offset
+  `(ox, oy)` in meters (world X, Z), free `height` (world Y), and 90°
+  rotation. Walls and ceilings are also valid mounts — manifest's
+  `defaultHeight` seeds the editor's initial Y.
+- **Cell stack (3D)**: each cell holds an *ordered list* of placements
+  (typically one module + 0..4 walls). Stacking is allowed so an author
+  can layer a `template-floor-detail` over a regular floor.
 - **Footprint (3D)**: a module's `{ w, h }` size in cells. Stored in the
-  manifest. The anchor cell holds the placement; the other (w·h − 1) cells
-  it covers are marked occupied so nothing can overlap.
-- **Texture variant (3D)**: each kit ships 3 colormap textures. A per-cell
-  `tex: 0 | 1 | 2` index picks which one applies, swapped via material at
-  render time. Variant 0 = `colormap.png`, 1 = `variation-a`, 2 = `variation-b`.
-- **Deco (3D)**: a small kit-agnostic prop (furniture-kit) placed inside a
-  cell with sub-cell `(x, y)` offset, free Z, and 90° rotation. Z auto-snaps
-  to the highest existing surface at placement time.
-- **Asset manifest**: a per-kit JSON file listing every usable GLB with its
-  kind (`module | wall | doorway | floor-decal | deco`), footprint, base-Y
-  offset, default mount (`floor | wall | ceiling`), and bbox in meters.
-  Generated by `scripts/build-manifest.ts`, hand-curated, committed.
+  manifest. The anchor cell holds the placement; the other (w·h − 1)
+  covered cells are marked occupied via a derived mask.
+- **Texture variant (3D)**: each modular kit ships 3 colormap textures.
+  A per-placement `tex: 0 | 1 | 2` index picks which one applies; the
+  renderer swaps the colormap material. Variant 0 = `colormap.png`,
+  1 = `variation-a`, 2 = `variation-b`. Furniture-kit items ignore `tex`.
+- **Asset manifest**: a per-kit JSON file listing every usable GLB with
+  its kind (`module | wall | deco`), footprint, base-Y offset,
+  default-height, bbox, and preview URL. Generated by
+  `scripts/build-manifest.mjs`, committed to `src/core3d/manifests/`.
 
 ## Core Mechanic Details
 
@@ -242,70 +255,80 @@ Rules:
 For 3D later: the same tile-id-per-cell model maps to a mesh-per-tile
 catalog (Phase 7+).
 
-### 3D rooms (modules + decos + texture variant)
+### 3D rooms (modules + walls + decos + texture variant)
 
 3D rooms use a different data model from 2D — different enough that they
 get their own file (`rooms3d/`) and core module (`src/core3d/`). The 2D
 schema is untouched.
 
-Conceptually a 3D room is **floor cells** plus **decorations on top of
-them**. Modules occupy `N × M` whole cells (with 90° rotation); decos are
-sub-cell props with `(x, y, z)` positioning. There is no per-cell wall flag
-— walls are author-placed wall modules or come integral with a chosen floor
-module. **No auto-wall.**
+Conceptually a 3D room is a grid of cells; each cell holds a **stack of
+placements** (typically: a floor module + 0..4 walls), plus separately a
+list of **sub-cell decos** with free X/Z offset, rotation, and Y height.
 
 ```ts
+type Rotation = 0 | 1 | 2 | 3;        // 90° quarter turns
+
 interface RoomTemplate3D {
   id: string;
-  width: number;        // interior cells
-  height: number;
-  kit: 'dungeon' | 'space';            // primary biome — one per room
-  cells: (CellPlacement | null)[][];   // [y][x]; anchor-only (see below)
+  width: number;        // interior cell count along X
+  height: number;       // interior cell count along Z (editor screen Y)
+  kit: 'dungeon' | 'space';
+  cells: CellStack[][];                // cells[y][x] — array index y is Z in world
   decos: DecoPlacement[];
   doorways: DoorwayDef[];              // identical shape to 2D
-  // The 'side' on a DoorwayDef is template-local only: it labels which
-  // perimeter the doorway sits on for editor UX. The maze generator does
-  // NOT use it as a pairing constraint in 3D.
+  // DoorwayDef.side is template-local only — labels which perimeter the
+  // doorway sits on for editor UX. The maze generator does NOT use it as
+  // a pairing constraint in 3D.
 }
+
+type CellStack = CellPlacement[];      // 0..N placements per cell
+
 interface CellPlacement {
-  moduleId: string;   // manifest key, e.g. 'dungeon:corridor-corner'
-  rotation: 0|1|2|3;  // quarter turns clockwise (top-down)
-  tex: 0|1|2;         // texture variant for this cell
+  entryId: string;     // manifest key, e.g. 'dungeon:corridor-corner'
+  rotation: Rotation;  // see semantics below
+  tex: 0 | 1 | 2;      // texture variant (kit-shared; ignored for furniture)
 }
+
 interface DecoPlacement {
-  decoId: string;     // manifest key, e.g. 'furniture:bench'
-  cellX: number;      // anchor cell coords (used for "which room owns me")
-  cellY: number;
-  ox: number;         // sub-cell X offset in meters within the cell (0..4)
-  oy: number;         // sub-cell Y offset
-  z: number;          // height in meters above the room floor
-  rotation: 0|1|2|3;
+  entryId: string;     // manifest key, e.g. 'furniture:bench'
+  cellX: number;       // owning cell X (column in cells array)
+  cellY: number;       // owning cell Y (row in cells array — Z in world)
+  ox: number;          // sub-cell X offset in meters, world X (-2 .. +2 around centre)
+  oy: number;          // sub-cell Z offset in meters, world Z
+  height: number;      // world Y in meters (0 = on floor)
+  rotation: Rotation;
 }
 ```
 
-Storage notes:
+Semantics:
 
-- **Anchor cell only**: when a multi-cell module sits at `(ax, ay)` with
-  footprint `(w, h)` and rotation `r`, only `cells[ay][ax]` stores the
-  placement. The editor maintains a derived "occupied" mask so other
-  modules can't overlap. The mask is rebuilt on load, not stored.
-- **Rotation swaps footprint dims**: rotation 1 and 3 turn an `(w, h)`
-  footprint into `(h, w)` cells of coverage. Anchor stays at the same cell;
-  coverage extends in different directions.
-- **Doorway position** uses interior cell coords, same as 2D. Width is in
-  cells. The renderer treats the doorway as an opening that spans the wall
-  at that cell range.
-- **Texture variant per cell** (not per room or per module) so an author
-  can mottle a floor for visual variety. The 3 variants come from a
-  kit-shared texture set; the same `tex` index in dungeon vs space picks
-  the matching slot in each kit.
-- **Deco Z auto-snap on placement** (editor only): when the user clicks to
-  place a deco at cell `(cx, cy)` with offset `(ox, oy)`, the editor scans
-  decos already in that cell that intersect the new deco's xy footprint and
-  sets `z` to the highest `(z + bbox.y_size)` it finds, or to the floor
-  module's surface height if no deco is hit. The author can then nudge `z`
-  manually if a model's origin isn't at its base. Stored Z is whatever the
-  author last set — never recomputed at load.
+- **Multiple placements per cell**: a stack typically holds one `module`
+  (footprint anchor) plus 0..4 `wall` placements. The anchor module is
+  whichever placement has `kind === 'module'`; covered cells (for a multi-
+  cell module) hold an empty stack but the editor marks them occupied via
+  a derived mask so nothing else can overlap.
+- **Anchor cell only** (for multi-cell modules): a `(w, h)` module placed
+  at `cells[ay][ax]` covers `(ax..ax+w-1, ay..ay+h-1)` in the unrotated
+  case. Rotations 1/3 swap the dims to `(h, w)`.
+- **Rotation semantics by kind**:
+  - `module`: rotates the entire mesh around the cell centre.
+  - `wall`: picks which face of the cell the wall sits on — `0=N (−Z)`,
+    `1=E (+X)`, `2=S (+Z)`, `3=W (−X)`. To put a wall through the middle
+    of a room, place it in any interior cell with the appropriate rotation;
+    geometrically it'll be flush with that cell's edge.
+  - `deco`: rotates the prop around its own Y axis.
+- **Doorways**: declared on the perimeter via editor chrome (same as 2D).
+  No gate mesh is rendered automatically — `gate.glb` is exposed as a
+  decorative `wall` entry, placed manually if the author wants flavour.
+  Authors must leave a doorway's cell-edge un-walled if they want it open.
+- **Texture variant per placement**, not per room — lets an author mottle
+  a floor for variety. The same `tex` index picks the corresponding slot
+  in whichever kit the entry belongs to.
+- **Deco placement**: free `(ox, oy, height, rotation)` chosen by the
+  author. The editor seeds `height` from the manifest's `defaultHeight`
+  (0 for floor decos, 1.5 for wall-mounted) and seeds `(ox, oy)` to the
+  click point's sub-cell offset. **No auto-snap from neighbour decos** —
+  the author tunes height manually after placement.
 
 ## Project Structure
 
@@ -572,15 +595,13 @@ URL root. CC0 license, downloaded from kenney.nl.
   `asset/kenney_modular-space-kit_1.0/`, `asset/kenney_furniture-kit/`.
 - Format used: **GLB** (`Models/GLB format/*.glb` for the modular kits,
   `Models/GLTF format/*.glb` for furniture-kit — both are binary GLB).
-- **Grid**: every modular-kit module is `N × M` whole 4 m cells. Verified by
-  measuring bbox of every GLB. Footprints in use:
-  - `1×1`: `corridor*` (non-wide), `template-floor*`, `template-corner`,
-    `template-detail`, all `template-wall*` (edge-only, 1 m thick).
-  - `2×2`: `corridor-wide*`, `corridor-transition`, `template-floor-big`.
-  - `3×3`: `room-corner`, `room-small*`.
-  - `5×3`: `room-wide*`.
-  - `5×5`: `room-large*`.
-  - **Excluded**: `stairs`, `stairs-wide` (vertical, out of scope).
+- **Grid**: every cell-occupying module is `N × M` whole 4 m cells.
+  Verified by measuring bbox of every GLB; the manifest is the source of
+  truth (`footprintCells`). Footprints observed: `1×1`, `2×2`, `3×3`,
+  `5×3`, `5×5`.
+- **Excluded**: `stairs`, `stairs-wide` (vertical, out of scope). Also
+  `gate-door`, `gate-door-window`, `gate-metal-bars`, `gate-lasers` (no
+  locked-door concept — we keep only `gate.glb` as a decorative wall).
 - **Textures**: each modular kit ships 3 colormap variants in
   `Models/GLB format/Textures/colormap.png` (variant 0),
   `Models/Textures/variation-a.png` (variant 1), `…/variation-b.png`
@@ -599,13 +620,14 @@ URL root. CC0 license, downloaded from kenney.nl.
 
 ### Asset manifest format
 
-`scripts/build-manifest.ts` walks a kit folder, extracts each GLB's bbox,
+`scripts/build-manifest.mjs` walks a kit folder, extracts each GLB's bbox,
 infers the cell footprint, and writes a JSON like:
 
 ```jsonc
 // src/core3d/manifests/dungeon.json
 {
   "kit": "dungeon",
+  "cellMeters": 4,
   "textureVariants": [
     "/kenney_modular-dungeon-kit_1.0/Models/GLB format/Textures/colormap.png",
     "/kenney_modular-dungeon-kit_1.0/Models/Textures/variation-a.png",
@@ -614,11 +636,16 @@ infers the cell footprint, and writes a JSON like:
   "entries": [
     {
       "id": "dungeon:corridor",
+      "name": "corridor",
       "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor.glb",
       "kind": "module",
+      "occupiesCells": true,
       "footprintCells": [1, 1],
       "sizeMeters": [4.0, 4.15, 4.0],
+      "bboxMin": [-2, 0, -2],
+      "bboxMax": [2, 4.15, 2],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor.png"
     },
     // ...
@@ -626,14 +653,21 @@ infers the cell footprint, and writes a JSON like:
 }
 ```
 
-`kind` is one of:
-- `module` — placeable floor/corridor/room piece, occupies cells.
-- `wall` — edge-only, sits on a cell perimeter.
-- `doorway` — special edge piece that *declares* an opening (the `gate*`
-  family). Authors place these on cells that have a corresponding doorway
-  declared on the room.
-- `floor-decal` — flat top-of-floor (`template-floor-detail*`, `cables`).
-- `deco` — furniture-kit prop, sub-cell, free Z.
+`kind` is one of **three**:
+- `module` — cell-occupying floor / corridor / room piece. Multiple modules
+  may stack in the same cell (e.g., a regular floor plus a thin
+  `template-floor-detail` overlay).
+- `wall` — edge-mounted; lives in a cell, rotation 0/1/2/3 selects which
+  cell edge it faces. Includes `template-wall*`, `template-wall-corner`,
+  `template-wall-top`, `template-wall-stairs`, and `gate.glb` (the one
+  decorative gate variant we keep — others have integral doors/bars/lasers
+  which we don't need without a locked-door concept).
+- `deco` — sub-cell free placement with `(ox, oy, height, rotation)`.
+  Includes all furniture-kit items, `template-detail`, and `cables` (space).
+
+`defaultHeight` seeds the editor's initial Y when a deco is first placed:
+0 for floor-mounted, 1.5 m for wall-mounted (`bathroomMirror`, `hoodLarge`,
+`hoodModern`). The author tunes from there.
 
 ### Tile palette (Phase 1b — 2D)
 

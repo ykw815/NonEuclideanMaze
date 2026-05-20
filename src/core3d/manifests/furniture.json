@@ -27,6 +27,7 @@
         0.01
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bathroomCabinet.png"
     },
     {
@@ -53,6 +54,7 @@
         0.02
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bathroomCabinetDrawer.png"
     },
     {
@@ -79,6 +81,7 @@
         0.0956
       ],
       "baseY": 0,
+      "defaultHeight": 1.5,
       "preview": "/kenney_furniture-kit/Side/bathroomMirror.png"
     },
     {
@@ -105,6 +108,7 @@
         0
       ],
       "baseY": 0.4,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bathroomSink.png"
     },
     {
@@ -131,6 +135,7 @@
         -0.15
       ],
       "baseY": -0.0568,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bathroomSinkSquare.png"
     },
     {
@@ -157,6 +162,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bathtub.png"
     },
     {
@@ -183,6 +189,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bear.png"
     },
     {
@@ -209,6 +216,7 @@
         0
       ],
       "baseY": 0.13,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bedBunk.png"
     },
     {
@@ -235,6 +243,7 @@
         0.02
       ],
       "baseY": 0.13,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bedDouble.png"
     },
     {
@@ -261,6 +270,7 @@
         0
       ],
       "baseY": 0.13,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bedSingle.png"
     },
     {
@@ -287,6 +297,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bench.png"
     },
     {
@@ -313,6 +324,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/benchCushion.png"
     },
     {
@@ -339,6 +351,7 @@
         0.01
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/benchCushionLow.png"
     },
     {
@@ -365,6 +378,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bookcaseClosed.png"
     },
     {
@@ -391,6 +405,7 @@
         0.02
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bookcaseClosedDoors.png"
     },
     {
@@ -417,6 +432,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bookcaseClosedWide.png"
     },
     {
@@ -443,6 +459,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bookcaseOpen.png"
     },
     {
@@ -469,6 +486,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/bookcaseOpenLow.png"
     },
     {
@@ -495,6 +513,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/books.png"
     },
     {
@@ -521,6 +540,7 @@
         0.0123
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/cabinetBed.png"
     },
     {
@@ -547,6 +567,7 @@
         0.1763
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/cabinetBedDrawer.png"
     },
     {
@@ -573,6 +594,7 @@
         0.1763
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/cabinetBedDrawerTable.png"
     },
     {
@@ -599,6 +621,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/cabinetTelevision.png"
     },
     {
@@ -625,6 +648,7 @@
         0.03
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/cabinetTelevisionDoors.png"
     },
     {
@@ -651,6 +675,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/cardboardBoxClosed.png"
     },
     {
@@ -677,6 +702,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/cardboardBoxOpen.png"
     },
     {
@@ -703,6 +729,7 @@
         0.2613
       ],
       "baseY": 0.1337,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/ceilingFan.png"
     },
     {
@@ -729,6 +756,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/chair.png"
     },
     {
@@ -755,6 +783,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/chairCushion.png"
     },
     {
@@ -781,6 +810,7 @@
         0.16
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/chairDesk.png"
     },
     {
@@ -807,6 +837,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/chairModernCushion.png"
     },
     {
@@ -833,6 +864,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/chairModernFrameCushion.png"
     },
     {
@@ -859,6 +891,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/chairRounded.png"
     },
     {
@@ -885,6 +918,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/coatRack.png"
     },
     {
@@ -911,6 +945,7 @@
         0.1364
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/coatRackStanding.png"
     },
     {
@@ -937,6 +972,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/computerKeyboard.png"
     },
     {
@@ -963,6 +999,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/computerMouse.png"
     },
     {
@@ -989,6 +1026,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/computerScreen.png"
     },
     {
@@ -1015,6 +1053,7 @@
         0.1763
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/desk.png"
     },
     {
@@ -1041,6 +1080,7 @@
         0.1763
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/deskCorner.png"
     },
     {
@@ -1067,6 +1107,7 @@
         0.0567
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/doorway.png"
     },
     {
@@ -1093,6 +1134,7 @@
         0.0567
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/doorwayFront.png"
     },
     {
@@ -1119,6 +1161,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/doorwayOpen.png"
     },
     {
@@ -1145,6 +1188,7 @@
         0.03
       ],
       "baseY": 0.13,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/dryer.png"
     },
     {
@@ -1171,6 +1215,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/floorCorner.png"
     },
     {
@@ -1197,6 +1242,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/floorCornerRound.png"
     },
     {
@@ -1223,6 +1269,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/floorFull.png"
     },
     {
@@ -1249,6 +1296,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/floorHalf.png"
     },
     {
@@ -1275,6 +1323,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 1.5,
       "preview": "/kenney_furniture-kit/Side/hoodLarge.png"
     },
     {
@@ -1301,6 +1350,7 @@
         0
       ],
       "baseY": 0.03,
+      "defaultHeight": 1.5,
       "preview": "/kenney_furniture-kit/Side/hoodModern.png"
     },
     {
@@ -1327,6 +1377,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenBar.png"
     },
     {
@@ -1353,6 +1404,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenBarEnd.png"
     },
     {
@@ -1379,6 +1431,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenBlender.png"
     },
     {
@@ -1405,6 +1458,7 @@
         0.03
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenCabinet.png"
     },
     {
@@ -1431,6 +1485,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenCabinetCornerInner.png"
     },
     {
@@ -1457,6 +1512,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenCabinetCornerRound.png"
     },
     {
@@ -1483,6 +1539,7 @@
         0.03
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenCabinetDrawer.png"
     },
     {
@@ -1509,6 +1566,7 @@
         0.02
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenCabinetUpper.png"
     },
     {
@@ -1535,6 +1593,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenCabinetUpperCorner.png"
     },
     {
@@ -1561,6 +1620,7 @@
         0.02
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenCabinetUpperDouble.png"
     },
     {
@@ -1587,6 +1647,7 @@
         0.02
       ],
       "baseY": 0.1413,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenCabinetUpperLow.png"
     },
     {
@@ -1613,6 +1674,7 @@
         0.026
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenCoffeeMachine.png"
     },
     {
@@ -1639,6 +1701,7 @@
         0.035
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenFridge.png"
     },
     {
@@ -1665,6 +1728,7 @@
         0.035
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenFridgeBuiltIn.png"
     },
     {
@@ -1691,6 +1755,7 @@
         0.0436
       ],
       "baseY": 0.4032,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenFridgeLarge.png"
     },
     {
@@ -1717,6 +1782,7 @@
         0.035
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenFridgeSmall.png"
     },
     {
@@ -1743,6 +1809,7 @@
         0.01
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenMicrowave.png"
     },
     {
@@ -1769,6 +1836,7 @@
         0.03
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenSink.png"
     },
     {
@@ -1795,6 +1863,7 @@
         0.03
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenStove.png"
     },
     {
@@ -1821,6 +1890,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/kitchenStoveElectric.png"
     },
     {
@@ -1847,6 +1917,7 @@
         0.0278
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/lampRoundFloor.png"
     },
     {
@@ -1873,6 +1944,7 @@
         0.0278
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/lampRoundTable.png"
     },
     {
@@ -1899,6 +1971,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/lampSquareCeiling.png"
     },
     {
@@ -1925,6 +1998,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/lampSquareFloor.png"
     },
     {
@@ -1951,6 +2025,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/lampSquareTable.png"
     },
     {
@@ -1977,6 +2052,7 @@
         0.2592
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/lampWall.png"
     },
     {
@@ -2003,6 +2079,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/laptop.png"
     },
     {
@@ -2029,6 +2106,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/loungeChair.png"
     },
     {
@@ -2055,6 +2133,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/loungeChairRelax.png"
     },
     {
@@ -2081,6 +2160,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/loungeDesignChair.png"
     },
     {
@@ -2107,6 +2187,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/loungeDesignSofa.png"
     },
     {
@@ -2133,6 +2214,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/loungeDesignSofaCorner.png"
     },
     {
@@ -2159,6 +2241,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/loungeSofa.png"
     },
     {
@@ -2185,6 +2268,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/loungeSofaCorner.png"
     },
     {
@@ -2211,6 +2295,7 @@
         0.41
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/loungeSofaLong.png"
     },
     {
@@ -2237,6 +2322,7 @@
         0.41
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/loungeSofaOttoman.png"
     },
     {
@@ -2263,6 +2349,7 @@
         0.03
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/paneling.png"
     },
     {
@@ -2289,6 +2376,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/pillow.png"
     },
     {
@@ -2315,6 +2403,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/pillowBlue.png"
     },
     {
@@ -2341,6 +2430,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/pillowBlueLong.png"
     },
     {
@@ -2367,6 +2457,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/pillowLong.png"
     },
     {
@@ -2393,6 +2484,7 @@
         0.0947
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/plantSmall1.png"
     },
     {
@@ -2419,6 +2511,7 @@
         0.0947
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/plantSmall2.png"
     },
     {
@@ -2445,6 +2538,7 @@
         0.098
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/plantSmall3.png"
     },
     {
@@ -2471,6 +2565,7 @@
         0.0495
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/pottedPlant.png"
     },
     {
@@ -2497,6 +2592,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/radio.png"
     },
     {
@@ -2523,6 +2619,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/rugDoormat.png"
     },
     {
@@ -2549,6 +2646,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/rugRectangle.png"
     },
     {
@@ -2575,6 +2673,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/rugRound.png"
     },
     {
@@ -2601,6 +2700,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/rugRounded.png"
     },
     {
@@ -2627,6 +2727,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/rugSquare.png"
     },
     {
@@ -2653,6 +2754,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/shower.png"
     },
     {
@@ -2679,6 +2781,7 @@
         0.3784
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/showerRound.png"
     },
     {
@@ -2705,6 +2808,7 @@
         0.01
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/sideTable.png"
     },
     {
@@ -2731,6 +2835,7 @@
         0.1763
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/sideTableDrawers.png"
     },
     {
@@ -2757,6 +2862,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/speaker.png"
     },
     {
@@ -2783,6 +2889,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/speakerSmall.png"
     },
     {
@@ -2809,6 +2916,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/stairs.png"
     },
     {
@@ -2835,6 +2943,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/stairsCorner.png"
     },
     {
@@ -2861,6 +2970,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/stairsOpen.png"
     },
     {
@@ -2887,6 +2997,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/stairsOpenSingle.png"
     },
     {
@@ -2913,6 +3024,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/stoolBar.png"
     },
     {
@@ -2939,6 +3051,7 @@
         -0.0411
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/stoolBarSquare.png"
     },
     {
@@ -2965,6 +3078,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/table.png"
     },
     {
@@ -2991,6 +3105,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/tableCloth.png"
     },
     {
@@ -3017,6 +3132,7 @@
         0.1
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/tableCoffee.png"
     },
     {
@@ -3043,6 +3159,7 @@
         0.1
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/tableCoffeeGlass.png"
     },
     {
@@ -3069,6 +3186,7 @@
         0.1
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/tableCoffeeGlassSquare.png"
     },
     {
@@ -3095,6 +3213,7 @@
         0.1
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/tableCoffeeSquare.png"
     },
     {
@@ -3121,6 +3240,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/tableCross.png"
     },
     {
@@ -3147,6 +3267,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/tableCrossCloth.png"
     },
     {
@@ -3173,6 +3294,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/tableGlass.png"
     },
     {
@@ -3199,6 +3321,7 @@
         0
       ],
       "baseY": 0.27,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/tableRound.png"
     },
     {
@@ -3225,6 +3348,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/televisionAntenna.png"
     },
     {
@@ -3251,6 +3375,7 @@
         0.0642
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/televisionModern.png"
     },
     {
@@ -3277,6 +3402,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/televisionVintage.png"
     },
     {
@@ -3303,6 +3429,7 @@
         0.05
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/toaster.png"
     },
     {
@@ -3329,6 +3456,7 @@
         0.1317
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/toilet.png"
     },
     {
@@ -3355,6 +3483,7 @@
         0.0978
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/toiletSquare.png"
     },
     {
@@ -3381,6 +3510,7 @@
         0.22
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/trashcan.png"
     },
     {
@@ -3407,6 +3537,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/wall.png"
     },
     {
@@ -3433,6 +3564,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/wallCorner.png"
     },
     {
@@ -3459,6 +3591,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/wallCornerRond.png"
     },
     {
@@ -3485,6 +3618,7 @@
         0.0196
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/wallDoorway.png"
     },
     {
@@ -3511,6 +3645,7 @@
         0.0196
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/wallDoorwayWide.png"
     },
     {
@@ -3537,6 +3672,7 @@
         0
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/wallHalf.png"
     },
     {
@@ -3563,6 +3699,7 @@
         0.0196
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/wallWindow.png"
     },
     {
@@ -3589,6 +3726,7 @@
         0.0196
       ],
       "baseY": 0,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/wallWindowSlide.png"
     },
     {
@@ -3615,6 +3753,7 @@
         0.13
       ],
       "baseY": 0.03,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/washer.png"
     },
     {
@@ -3641,6 +3780,7 @@
         0.13
       ],
       "baseY": 0.13,
+      "defaultHeight": 0,
       "preview": "/kenney_furniture-kit/Side/washerDryerStacked.png"
     }
   ]

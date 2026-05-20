@@ -91,44 +91,42 @@ function inferFootprint(size) {
 // Kind classification rules (per kit)
 // -----------------------------------------------------------------------------
 
-// Modular kits (dungeon / space). Names ending with -variation share a base.
+// Modular kits (dungeon / space). Three kinds only: module / wall / deco.
+//
+//   module  — cell-occupying floor / corridor / room piece (N × M cells).
+//             Multiple modules may stack in one cell (the data model allows it),
+//             so e.g. a regular floor + a thin floor-detail can coexist.
+//   wall    — edge-mounted piece living "in a cell" but rendered flush with
+//             the cell edge indicated by its rotation. Includes the optional
+//             gate decoration. Corner / trim wall pieces are also "wall".
+//   deco    — sub-cell prop with free (ox, oy, height, rotation). Small props
+//             like template-detail / cables go here.
 function classifyModular(name) {
   // stairs / vertical: excluded from prototype
   if (name.startsWith('stairs')) return null;
 
-  // gate-* are doorways. They sit on a cell edge and are auto-placed by the
-  // renderer at declared doorways; they don't appear in the author palette.
-  if (name.startsWith('gate')) return { kind: 'doorway', occupiesCells: false };
+  // gate.glb is the only one we keep — others are gates with doors/bars/lasers
+  // which we don't need (no locked-door concept). Treat the kept gate as a
+  // decorative wall piece.
+  if (name === 'gate') return { kind: 'wall', occupiesCells: false };
+  if (name.startsWith('gate')) return null;
 
-  // template-wall-corner: corner wall piece (sits at the intersection of two
-  // cell edges)
-  if (name.startsWith('template-wall-corner')) return { kind: 'wall-corner', occupiesCells: false };
-  // template-wall-top / -stairs: trim pieces; flag as wall-trim, edge-mounted
-  if (name === 'template-wall-top' || name === 'template-wall-stairs')
-    return { kind: 'wall-trim', occupiesCells: false };
-  // Other template-wall*: standard edge walls
+  // All template-wall* are walls (full wall, half wall, corner, top trim,
+  // stairs cap — same placement model, edge-mounted by rotation).
   if (name.startsWith('template-wall')) return { kind: 'wall', occupiesCells: false };
 
-  // floor decals (on top of an existing floor cell, do not block placement)
-  if (name.startsWith('template-floor-detail')) return { kind: 'floor-decal', occupiesCells: false };
-  // space-kit cables behave like a floor decal
-  if (name === 'cables') return { kind: 'floor-decal', occupiesCells: false };
-
-  // template-detail: standalone small prop in middle of a cell — treat as deco
+  // Sub-cell standalone props.
   if (name === 'template-detail') return { kind: 'deco', occupiesCells: false };
+  if (name === 'cables') return { kind: 'deco', occupiesCells: false };
 
-  // template-floor-layer* and -raised: small platform pieces. Treat as
-  // floor-decal — they sit on top of a floor cell to vary elevation.
-  if (name.startsWith('template-floor-layer')) return { kind: 'floor-decal', occupiesCells: false };
-
-  // Everything else (corridor*, template-floor*, template-corner, room*) is a
-  // cell-occupying module.
+  // Everything else cell-shaped (corridor*, template-floor*, template-floor-detail*,
+  // template-floor-layer*, template-corner, room*) is a stackable module.
   return { kind: 'module', occupiesCells: true };
 }
 
 // Furniture kit: every item is a sub-cell deco. A few items are wall-mounted
-// (mirror, hood) — flag those so the editor places them at a wall and gives
-// them wall-relative orientation.
+// (mirror, hood); flag with mount so the editor seeds a sensible initial
+// height (1.5 m) when placing.
 function classifyFurniture(name) {
   const wallMountedPatterns = [
     'bathroomMirror', 'hoodLarge', 'hoodModern',
@@ -136,8 +134,15 @@ function classifyFurniture(name) {
   for (const p of wallMountedPatterns) {
     if (name.startsWith(p)) return { kind: 'deco', mount: 'wall', occupiesCells: false };
   }
-  // Rugs and lower-half items are floor decos — same kind, default mount.
   return { kind: 'deco', mount: 'floor', occupiesCells: false };
+}
+
+// Default initial Y (world-up height in meters) for a placement. Floor decos
+// sit at 0; wall-mounted decos start at 1.5 m so they float at roughly chest
+// height — the author tunes from there.
+function defaultHeightFor(cls) {
+  if (cls.kind === 'deco' && cls.mount === 'wall') return 1.5;
+  return 0;
 }
 
 // -----------------------------------------------------------------------------
@@ -185,6 +190,7 @@ function buildModularKit(kitFolder, kitId) {
       bboxMin: bb.min,
       bboxMax: bb.max,
       baseY: +(-bb.min[1]).toFixed(4),
+      defaultHeight: defaultHeightFor(cls),
       preview: previewExists ? preview : null,
     });
   }
@@ -225,6 +231,7 @@ function buildFurnitureKit() {
       bboxMin: bb.min,
       bboxMax: bb.max,
       baseY: +(-bb.min[1]).toFixed(4),
+      defaultHeight: defaultHeightFor(cls),
       preview: previewExists ? preview : null,
     });
   }

@@ -4,13 +4,9 @@
 export type KitId = 'dungeon' | 'space' | 'furniture';
 
 export type EntryKind =
-  | 'module'        // cell-occupying floor/corridor/room piece
-  | 'wall'          // edge-mounted wall on a cell boundary
-  | 'wall-corner'   // wall corner piece at the intersection of two edges
-  | 'wall-trim'     // edge trim (top cap, stairs cap)
-  | 'doorway'       // gate piece, auto-placed by renderer at declared doorways
-  | 'floor-decal'   // overlay on top of a floor cell, doesn't occupy
-  | 'deco';         // sub-cell prop, free (x, y, z) placement
+  | 'module'   // cell-occupying floor/corridor/room piece (N × M cells, stackable)
+  | 'wall'     // edge-mounted; lives in a cell, rotation picks the edge
+  | 'deco';    // sub-cell prop, free (ox, oy, height, rotation) placement
 
 export type DecoMount = 'floor' | 'wall' | 'ceiling';
 
@@ -20,11 +16,12 @@ export interface ManifestEntry {
   file: string;                        // URL path under publicDir
   kind: EntryKind;
   occupiesCells: boolean;
-  footprintCells: [number, number] | null;  // [w, h]; null for non-occupying
-  sizeMeters: [number, number, number];     // bbox size
+  footprintCells: [number, number] | null;  // [w, h] for modules; null otherwise
+  sizeMeters: [number, number, number];     // bbox size (X, Y, Z)
   bboxMin: [number, number, number];
   bboxMax: [number, number, number];
   baseY: number;                       // add to Y to place the model's base on Y=0
+  defaultHeight: number;               // initial world-Y when first placed (decos)
   preview: string | null;              // URL to a preview PNG, or null
   mount?: DecoMount;                   // furniture-only
 }
