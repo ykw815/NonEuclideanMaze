@@ -35,8 +35,9 @@ and decide whether to include it in a larger game, and if so, which view.
 | 2     | ✅ done      | 2D renderer: single room, WASD, circle-vs-AABB collision |
 | 3     | ✅ done      | Maze generator + instant-teleport doorway crossing     |
 | 4     | ✅ done      | Portal rendering: see into adjacent rooms via clipped recursion |
-| 5     | ✅ done      | LOS-pruned recursion, depth 5, stable frustum, 1-px collision |
-| 6+    | ⬜ not started |                                                       |
+| 5     | ✅ done      | LOS-pruned recursion, depth 6, stable frustum, 1-px collision |
+| 6     | 🟡 in design | 3D pivot: pick asset abstraction, design 3D editor + schema |
+| 7+    | ⬜ not started | three.js renderer, 3D generator, portal rendering        |
 
 What exists today:
 
@@ -74,9 +75,15 @@ What exists today:
 - Compare 2D top-down vs 3D first-person for feel and legibility.
 - Build only the smallest set of features needed to make that judgement.
 
+> **Audience update (2026-05):** the prototype is now also a public-facing
+> demo we plan to share with the Discord community — both for marketing and
+> to gather feedback on the mechanic, 2D-vs-3D preference, room-count vs
+> difficulty, and what gameplay element (puzzle, enemy, …) to layer on top.
+> Implementation rigor is unchanged, but visual/UX polish is back in scope
+> where it's cheap.
+
 Explicitly **not** goals for the prototype:
 
-- Polished art, audio, or UX.
 - Final game-loop, win conditions, narrative.
 - Tasks, tools (spray-can marker), exit doors, timers — these come later if the
   mechanic survives the prototype.
@@ -103,8 +110,18 @@ Explicitly **not** goals for the prototype:
 | Editor clicks      | Left-click interior = paint selected tile · right-click interior = toggle walkable · click perimeter chrome = toggle doorway |
 | Eraser             | Clear the selected tile (✕ button); painting with no selection sets the cell to null |
 | 2D art             | Kenney 1-bit pack, `colored_packed.png` tilesheet         |
-| 3D art             | Kenney modular-dungeon-kit + modular-space-kit            |
+| 3D art             | Kenney modular-dungeon-kit + modular-space-kit + furniture-kit |
 | Static asset dir   | `asset/` (Vite `publicDir`), not `public/`                |
+| 3D cell size       | **1 cell = 4 m world units** (matches Kenney's grid)      |
+| 3D rotation        | Modules + decos rotate in 90° steps only (0/1/2/3)         |
+| 3D module footprint| Always N × M whole cells. Anchor cell stores the placement; covered cells are marked occupied |
+| 3D walls           | **Author seals rooms manually** with wall modules. No auto-wall — some modules have integral walls and corner variations |
+| 3D texture variant | Each kit ships 3 textures (`colormap`, `variation-a`, `variation-b`). Stored per cell as `tex: 0\|1\|2`; renderer swaps the colormap material |
+| 3D room kit        | One kit per room, but the maze freely mixes dungeon + space rooms (the biome flip is itself a non-Euclidean cue) |
+| 3D deco            | Always sub-cell, freely placed in (x, y, z). Z auto-snaps to the highest surface beneath at placement time; author can nudge if the model's origin isn't at its base |
+| 3D vertical        | **Flat maze for the prototype.** No stairs, no multi-floor. Stairs models are excluded from the manifest |
+| 3D player model    | `asset/Butter Robot.glb` (~0.93 m tall, 48 meshes, **no animations**). Yaw the root node by camera yaw; no per-limb motion |
+| 3D player POV      | First-person. Debug top-down view toggled by **Ctrl+Shift+D** (no URL flag — toggling at runtime preserves whatever bug state was on screen) |
 
 ## Glossary
 
@@ -133,6 +150,22 @@ Explicitly **not** goals for the prototype:
 - **Editor perimeter chrome**: the 1-cell-thick frame rendered around the
   interior grid in the editor *only*. Not part of the room data. Exists so
   clicking the appropriate edge cell toggles a doorway on that side.
+- **Module (3D)**: a GLB mesh from a Kenney modular kit that occupies an
+  N × M block of cells. Always rotated in 90° steps. Some modules already
+  include integral walls / corner pieces — there is no auto-wall pass in 3D.
+- **Footprint (3D)**: a module's `{ w, h }` size in cells. Stored in the
+  manifest. The anchor cell holds the placement; the other (w·h − 1) cells
+  it covers are marked occupied so nothing can overlap.
+- **Texture variant (3D)**: each kit ships 3 colormap textures. A per-cell
+  `tex: 0 | 1 | 2` index picks which one applies, swapped via material at
+  render time. Variant 0 = `colormap.png`, 1 = `variation-a`, 2 = `variation-b`.
+- **Deco (3D)**: a small kit-agnostic prop (furniture-kit) placed inside a
+  cell with sub-cell `(x, y)` offset, free Z, and 90° rotation. Z auto-snaps
+  to the highest existing surface at placement time.
+- **Asset manifest**: a per-kit JSON file listing every usable GLB with its
+  kind (`module | wall | doorway | floor-decal | deco`), footprint, base-Y
+  offset, default mount (`floor | wall | ceiling`), and bbox in meters.
+  Generated by `scripts/build-manifest.ts`, hand-curated, committed.
 
 ## Core Mechanic Details
 
@@ -209,6 +242,71 @@ Rules:
 For 3D later: the same tile-id-per-cell model maps to a mesh-per-tile
 catalog (Phase 7+).
 
+### 3D rooms (modules + decos + texture variant)
+
+3D rooms use a different data model from 2D — different enough that they
+get their own file (`rooms3d/`) and core module (`src/core3d/`). The 2D
+schema is untouched.
+
+Conceptually a 3D room is **floor cells** plus **decorations on top of
+them**. Modules occupy `N × M` whole cells (with 90° rotation); decos are
+sub-cell props with `(x, y, z)` positioning. There is no per-cell wall flag
+— walls are author-placed wall modules or come integral with a chosen floor
+module. **No auto-wall.**
+
+```ts
+interface RoomTemplate3D {
+  id: string;
+  width: number;        // interior cells
+  height: number;
+  kit: 'dungeon' | 'space';            // primary biome — one per room
+  cells: (CellPlacement | null)[][];   // [y][x]; anchor-only (see below)
+  decos: DecoPlacement[];
+  doorways: DoorwayDef[];              // identical shape to 2D
+  // The 'side' on a DoorwayDef is template-local only: it labels which
+  // perimeter the doorway sits on for editor UX. The maze generator does
+  // NOT use it as a pairing constraint in 3D.
+}
+interface CellPlacement {
+  moduleId: string;   // manifest key, e.g. 'dungeon:corridor-corner'
+  rotation: 0|1|2|3;  // quarter turns clockwise (top-down)
+  tex: 0|1|2;         // texture variant for this cell
+}
+interface DecoPlacement {
+  decoId: string;     // manifest key, e.g. 'furniture:bench'
+  cellX: number;      // anchor cell coords (used for "which room owns me")
+  cellY: number;
+  ox: number;         // sub-cell X offset in meters within the cell (0..4)
+  oy: number;         // sub-cell Y offset
+  z: number;          // height in meters above the room floor
+  rotation: 0|1|2|3;
+}
+```
+
+Storage notes:
+
+- **Anchor cell only**: when a multi-cell module sits at `(ax, ay)` with
+  footprint `(w, h)` and rotation `r`, only `cells[ay][ax]` stores the
+  placement. The editor maintains a derived "occupied" mask so other
+  modules can't overlap. The mask is rebuilt on load, not stored.
+- **Rotation swaps footprint dims**: rotation 1 and 3 turn an `(w, h)`
+  footprint into `(h, w)` cells of coverage. Anchor stays at the same cell;
+  coverage extends in different directions.
+- **Doorway position** uses interior cell coords, same as 2D. Width is in
+  cells. The renderer treats the doorway as an opening that spans the wall
+  at that cell range.
+- **Texture variant per cell** (not per room or per module) so an author
+  can mottle a floor for visual variety. The 3 variants come from a
+  kit-shared texture set; the same `tex` index in dungeon vs space picks
+  the matching slot in each kit.
+- **Deco Z auto-snap on placement** (editor only): when the user clicks to
+  place a deco at cell `(cx, cy)` with offset `(ox, oy)`, the editor scans
+  decos already in that cell that intersect the new deco's xy footprint and
+  sets `z` to the highest `(z + bbox.y_size)` it finds, or to the floor
+  module's surface height if no deco is hit. The author can then nudge `z`
+  manually if a model's origin isn't at its base. Stored Z is whatever the
+  author last set — never recomputed at load.
+
 ## Project Structure
 
 ```
@@ -218,39 +316,60 @@ NonEuclideanMaze/
   tsconfig.json
   vite.config.ts            # multi-page build; publicDir: 'asset'
   vite-plugins/
-    roomsApi.ts             # dev-only API → rooms/*.json
-  index.html                # landing page; links to editor / 2D / 3D
-  editor.html               # room editor page
-  2d.html                   # 2D renderer page (stub today)
-  3d.html                   # 3D renderer page (stub today)
+    roomsApi.ts             # dev-only API → rooms/*.json AND rooms3d/*.json
+  scripts/
+    build-manifest.ts       # extract GLB bboxes → src/core3d/manifests/*.json
+  index.html                # landing page; links to editor / 2D / 3D + editor3d
+  editor.html               # 2D room editor page
+  editor3d.html             # 3D room editor page (Phase 7)
+  2d.html                   # 2D renderer page
+  3d.html                   # 3D renderer page (Phase 9+)
   asset/                    # Vite publicDir (served at URL root)
-    kenney_1-bit-pack/                 # 2D tileset (in use)
-    kenney_modular-dungeon-kit_1.0/    # 3D (deferred until Phase 7)
-    kenney_modular-space-kit_1.0/      # 3D (deferred until Phase 7)
+    Butter Robot.glb                   # player model (Phase 9+)
+    kenney_1-bit-pack/                 # 2D tileset
+    kenney_modular-dungeon-kit_1.0/    # 3D modules (dungeon biome)
+    kenney_modular-space-kit_1.0/      # 3D modules (space biome)
+    kenney_furniture-kit/              # 3D deco items (kit-agnostic)
   src/
-    core/                   # SHARED, renderer-agnostic
+    core/                   # SHARED, 2D-flavoured but mostly geometric
       doorway.ts            # types + helpers (coordinate convention here)
       roomTemplate.ts       # RoomTemplate, normalizeRoom, validation, resize
-      tileset.ts            # tilesheet metadata (URL, 49x22, pixel offsets)
+      tileset.ts            # 2D tilesheet metadata
       roomLoader.ts         # fetch + normalize room from /api/rooms
       player.ts             # Player + MazePlayer, collision, doorway crossing
       mazeGraph.ts          # Maze types + partner/open-doorway lookups
       generator.ts          # balanced pairing + 2-opt + union-find connectivity
-      visibility.ts         # visible-set traversal (Phase 4)
-    editor/                 # in-browser room designer
+    core3d/                 # SHARED, 3D-specific
+      roomTemplate3d.ts     # RoomTemplate3D, CellPlacement, DecoPlacement
+      room3dLoader.ts       # fetch + normalize from /api/rooms3d
+      manifests/            # generated by scripts/build-manifest.ts
+        dungeon.json
+        space.json
+        furniture.json
+      manifest.ts           # types + load helper for the JSON above
+      generator3d.ts        # simplified pairing (no NESW constraint)
+    editor/                 # in-browser 2D room designer
       main.ts               # entry; wires DOM, manages state
       editor.css            # styling
-    render2d/               # 2D renderer (Phase 2 — single room)
+    editor3d/               # in-browser 3D room designer (Phase 7)
+      main.ts               # entry; top-down view, module + deco placement
+      editor3d.css          # styling
+    render2d/               # 2D renderer
       main.ts               # canvas, game loop, render + input
       style.css             # page layout
-    render3d/               # 3D renderer (Phase 7+)
-      main.ts               # entry (stub today)
-  rooms/                    # authored room templates (JSON)
+    render3d/               # 3D renderer (Phase 9+)
+      main.ts               # three.js scene, FPS controls, portal rendering
+      style.css             # page layout
+  rooms/                    # 2D room templates (JSON)
+    *.json
+  rooms3d/                  # 3D room templates (JSON, Phase 7+)
     *.json
 ```
 
-Multi-page setup: each HTML at root is a separate Vite entry, sharing
-`src/core/` modules. Open the editor, 2D, and 3D pages independently.
+Multi-page setup: each HTML at root is a separate Vite entry. `src/core/`
+and `src/core3d/` are shared library code; the two editors and two renderers
+each get their own entry but reuse cores. `roomsApi.ts` handles both
+`/api/rooms` (2D) and `/api/rooms3d` (3D) with the same shape.
 
 ## Maze Generation Algorithm (2D)
 
@@ -369,40 +488,66 @@ Notes:
      rays. Through-doorway visibility uses the same recursive room placement.
 - Recursion limit guards against infinite halls when loops form.
 
-### 3D (Phase 6+, details deferred)
+### 3D (Phase 9+)
 
-- Place rooms in world space at door-aligned positions. Clone rooms when loops
-  close (the same room instance is rendered twice at different world positions
-  for a given frame).
-- Geometry overlap *will* happen with loops; we cannot embed non-Euclidean in
-  flat 3D. Handle overlap with **clipping planes** per remote room: each remote
-  room's materials get 4 clipping planes matching the doorway frustum from the
-  camera POV. Stencil buffer is a fallback if clipping planes prove awkward.
-- Walking through a doorway: when the player crosses the doorway plane, swap
-  the "current room" to the connected room and translate the player to the
-  other side of the matched doorway. Camera transition is seamless because
-  both rooms were already aligned in world space during render.
-- Decide between clipping planes vs stencil vs RTT once we get there.
+Overall shape mirrors 2D: portal recursion with frustum clipping and LOS
+chain pruning, just in three.js instead of Canvas2D.
+
+- **World scale**: 1 cell = 4 m. Player capsule radius ~0.4 m, eye height
+  ~1.6 m, walk speed ~4 m/s, sprint 1.8×.
+- **Scene composition**: each visible room is a fresh `THREE.Group` placed
+  in world space at a doorway-aligned offset, the same way 2D computes
+  `placeOffset`. Loops produce multiple groups for the same template.
+- **Portal clipping**: each remote room's materials get **4 clipping
+  planes** built from the doorway opening + camera position — the 3D
+  equivalent of 2D's frustum `ctx.clip()`. If clipping planes are awkward
+  for some materials, fall back to **stencil**: stencil-write the doorway
+  quad, stencil-test draws of the remote room. Decide during Phase 11.
+- **LOS chain pruning**: same algorithm as 2D — each recursion carries a
+  chain of doorway opening rectangles in world space, and a candidate
+  doorway at depth N is only recursed into if a sample of its opening is
+  visible through every prior doorway. The chain is 3D rectangles instead
+  of 2D segments; the geometry generalizes cleanly.
+- **Doorway crossing**: when the player capsule center passes the doorway
+  plane within the opening's footprint, swap `currentRoomId` to the
+  partner and translate the player to the matched doorway on the partner
+  room. Camera quaternion is preserved.
+- **Player model**: `Butter Robot.glb` parented to a root node whose Y
+  rotation tracks the camera yaw. No animation. In first-person, the model
+  is hidden from the main camera but rendered for self-in-loop portal
+  views. Visibility is layer-based: model is on layer 1; main camera masks
+  layer 1 but portal cameras don't.
+- **Self in loops**: when recursion lands back on the player's current
+  room (depth > 0), draw the player model at the translated origin so the
+  player sees themselves through the chain of portals. Same logic as 2D.
+- **Debug view**: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> toggles a
+  top-down debug camera (orthographic, looking straight down at the
+  player's current room and visible neighbors), plus on-screen overlay
+  showing room bboxes by depth, doorway sample visibility, and chain
+  segments. URL-flag debug is **not** used — a runtime toggle preserves
+  any bug state already on screen.
 
 ## Phase Plan
 
 The order is deliberate — each phase produces something runnable so we can
-sanity-check the design before adding more.
+sanity-check the design before adding more. Phases 0–5 are 2D and complete.
+Phases 6–12 are the 3D pivot.
 
 | Phase | Output                                                                   |
 | ----- | ------------------------------------------------------------------------ |
-| 0     | Vite + TS scaffold, multi-page setup, `core/` types                      |
-| 1a    | Room editor: doorway toggle, dim resize, save/load, validation           |
-| 1b    | Per-cell tiles (left-click paint) + walkability (right-click); palette   |
-| 1c    | Author ~20 room templates (done; 21 in `rooms/`)                          |
+| 0     | Vite + TS scaffold, multi-page setup, `core/` types (done)               |
+| 1a–c  | 2D room editor + 21 authored rooms (done)                                |
 | 2     | 2D renderer for a single room, free WASD movement, wall collision (done) |
-| 3     | Maze generator + multi-room navigation (instant teleport at doorways) (done) |
-| 4     | Portal rendering (clip-path recursion), see into adjacent rooms (done)   |
-| 5     | LOS-pruned portal recursion (skip occluded doorways), depth 5 (done)     |
-| 6     | **Decision point**: is the mechanic worth building 3D for?               |
-| 7     | 3D renderer baseline: three.js, one room, first-person controls          |
-| 8     | 3D portal rendering with clipping planes, multi-room navigation          |
-| 9     | Second decision point: 2D vs 3D for the larger game                      |
+| 3     | 2D maze generator + multi-room navigation (instant teleport) (done)      |
+| 4     | 2D portal rendering through doorways (done)                              |
+| 5     | 2D LOS-pruned portal recursion, depth 6 (done)                           |
+| 6     | 3D asset manifests: scan GLBs, hand-tag kind + footprint + base-Y         |
+| 7     | 3D editor `editor3d.html`: top-down, module + deco placement, rotation, texture variant, doorways. Saves to `rooms3d/*.json`. |
+| 8     | Author ~10 3D rooms (mix of dungeon + space kits)                        |
+| 9     | three.js renderer baseline: load one 3D room, FPS controls, robot model, debug top-down toggle |
+| 10    | 3D maze generator (simplified pairing, no NESW) + doorway teleport       |
+| 11    | 3D portal rendering: clipping planes (or stencil fallback) + LOS chain pruning + self-in-loop |
+| 12    | Polish pass for Discord demo: lighting, regenerate UX, intro, README     |
 
 ## Asset Plan
 
@@ -420,16 +565,77 @@ URL root. CC0 license, downloaded from kenney.nl.
   `(col, row)`; pixel offset is `(col * 16, row * 16)`.
 - Note: `Tilesheet.txt` describes the *unpacked* sheet (1px gap). We use the
   packed variant — different math.
-- Other variants (`monochrome*`, `colored*` unpacked, `*-transparent_*`) are
-  ignored unless we have a specific reason to switch.
 
-### 3D — Kenney modular kits (deferred until Phase 7)
+### 3D — Kenney modular kits
 
-- Path: `asset/kenney_modular-dungeon-kit_1.0/` (primary, dungeon flavour)
-- Path: `asset/kenney_modular-space-kit_1.0/` (alternate, sci-fi flavour)
-- Specific model selection happens at Phase 7.
+- Paths: `asset/kenney_modular-dungeon-kit_1.0/`,
+  `asset/kenney_modular-space-kit_1.0/`, `asset/kenney_furniture-kit/`.
+- Format used: **GLB** (`Models/GLB format/*.glb` for the modular kits,
+  `Models/GLTF format/*.glb` for furniture-kit — both are binary GLB).
+- **Grid**: every modular-kit module is `N × M` whole 4 m cells. Verified by
+  measuring bbox of every GLB. Footprints in use:
+  - `1×1`: `corridor*` (non-wide), `template-floor*`, `template-corner`,
+    `template-detail`, all `template-wall*` (edge-only, 1 m thick).
+  - `2×2`: `corridor-wide*`, `corridor-transition`, `template-floor-big`.
+  - `3×3`: `room-corner`, `room-small*`.
+  - `5×3`: `room-wide*`.
+  - `5×5`: `room-large*`.
+  - **Excluded**: `stairs`, `stairs-wide` (vertical, out of scope).
+- **Textures**: each modular kit ships 3 colormap variants in
+  `Models/GLB format/Textures/colormap.png` (variant 0),
+  `Models/Textures/variation-a.png` (variant 1), `…/variation-b.png`
+  (variant 2). All three share the same UV layout; renderer swaps by
+  changing the material's `map` texture.
+- **Furniture-kit**: 140 props, all sub-cell (largest is `tableCross` at
+  ~2 m wide). Treated as kit-agnostic decos. Single texture per item.
 
-### Tile palette (Phase 1b)
+### 3D — Player model
+
+- Path: `asset/Butter Robot.glb`
+- Size: ~0.43 × 0.93 × 0.68 m (W × H × D). 48 meshes, **0 animations**.
+- Treat as a single rigid model: yaw the root node by camera yaw; no
+  per-limb motion. Origin is roughly mid-height; runtime measures its
+  bbox once on load and offsets so the base sits on the floor.
+
+### Asset manifest format
+
+`scripts/build-manifest.ts` walks a kit folder, extracts each GLB's bbox,
+infers the cell footprint, and writes a JSON like:
+
+```jsonc
+// src/core3d/manifests/dungeon.json
+{
+  "kit": "dungeon",
+  "textureVariants": [
+    "/kenney_modular-dungeon-kit_1.0/Models/GLB format/Textures/colormap.png",
+    "/kenney_modular-dungeon-kit_1.0/Models/Textures/variation-a.png",
+    "/kenney_modular-dungeon-kit_1.0/Models/Textures/variation-b.png"
+  ],
+  "entries": [
+    {
+      "id": "dungeon:corridor",
+      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor.glb",
+      "kind": "module",
+      "footprintCells": [1, 1],
+      "sizeMeters": [4.0, 4.15, 4.0],
+      "baseY": 0,
+      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor.png"
+    },
+    // ...
+  ]
+}
+```
+
+`kind` is one of:
+- `module` — placeable floor/corridor/room piece, occupies cells.
+- `wall` — edge-only, sits on a cell perimeter.
+- `doorway` — special edge piece that *declares* an opening (the `gate*`
+  family). Authors place these on cells that have a corresponding doorway
+  declared on the room.
+- `floor-decal` — flat top-of-floor (`template-floor-detail*`, `cables`).
+- `deco` — furniture-kit prop, sub-cell, free Z.
+
+### Tile palette (Phase 1b — 2D)
 
 `src/core/tileset.ts` exports the tilesheet metadata. The editor palette
 currently exposes **all 1078 tiles** in their source layout (49 cols × 22
@@ -439,13 +645,16 @@ result coherent.
 
 ## Open Questions / Decide Later
 
-- Exact 3D portal technique (clipping planes vs stencil vs RTT). Re-evaluate at
-  Phase 7.
-- Whether to add a `transparent: boolean` flag per cell so some non-walkable
-  tiles can also occlude LOS (currently they don't — only outer walls block).
-  Decide after we see whether the visual feel needs it.
-- Tile catalog: which subset of the 1078 tiles in `colored_packed.png` is worth
-  curating for the editor palette. Start small, grow as needed.
+- 3D portal technique: clipping planes vs stencil vs RTT. Quick spike at the
+  start of Phase 11 to pick.
+- 2D: whether to add a `transparent: boolean` flag per cell so some
+  non-walkable tiles can also occlude LOS (currently they don't — only outer
+  walls block). Decide after we see whether the visual feel needs it.
+- Tile catalog (2D): which subset of the 1078 tiles in `colored_packed.png`
+  is worth curating for the editor palette. Start small, grow as needed.
+- Whether to expose all 3 texture variants in the editor palette as separate
+  picker chips, or as a `tex: 0|1|2` cycle on the currently-selected cell.
+  Start with the cycle (less palette clutter); switch if authoring is awkward.
 
 ### Resolved
 
@@ -458,6 +667,17 @@ result coherent.
 - ~~Editor "tool modes" for paint/erase/walkable?~~ → no, replaced by
   context-sensitive clicks (left/right-click on interior, click on perimeter
   for doorway).
+- ~~Extend 2D editor with a 3D mode, or build a separate editor?~~ → **separate**
+  `editor3d.html` + `src/editor3d/`, sharing roomsApi + ctrl+S handling. The
+  placement model (multi-cell anchored modules + sub-cell decos) is too
+  different from per-cell tile painting to share a canvas.
+- ~~3D vertical / stairs / multi-floor?~~ → **no.** Flat maze only for the
+  prototype. `stairs` and `stairs-wide` modules are excluded from the manifest.
+- ~~3D auto-wall on cell edges?~~ → no. Authors place wall modules manually
+  because some kit modules include integral walls and there are corner
+  variations to choose from.
+- ~~3D animation on the player model?~~ → no. Butter Robot is a tracked robot;
+  yaw the root node, no per-limb animation. Sound is also out of scope.
 
 ## Out of Scope (for prototype)
 
@@ -470,3 +690,5 @@ mechanic is validated:
 - Enemies, NPCs.
 - Sound.
 - Mobile / touch input.
+- 3D multi-floor / stairs / Z-axis navigation (stairs models excluded from
+  the manifest; revisit if Discord feedback suggests it).
