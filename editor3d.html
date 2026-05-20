@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Room Editor — Non-Euclidean Maze</title>
+    <link rel="stylesheet" href="/src/editor3d/editor3d.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="rooms">
+        <header>
+          <h2>Rooms (3D)</h2>
+          <button id="btn-new" title="New room">+</button>
+        </header>
+        <ul id="room-list"></ul>
+      </aside>
+
+      <main class="workspace">
+        <div class="toolbar">
+          <label>
+            ID
+            <input id="room-id" type="text" disabled />
+          </label>
+          <label>
+            Kit
+            <select id="room-kit">
+              <option value="dungeon">dungeon</option>
+              <option value="space">space</option>
+            </select>
+          </label>
+          <label>
+            W
+            <input id="room-w" type="number" min="3" max="16" value="5" />
+          </label>
+          <label>
+            H
+            <input id="room-h" type="number" min="3" max="16" value="5" />
+          </label>
+          <button id="btn-save">Save</button>
+          <button id="btn-duplicate">Duplicate</button>
+          <button id="btn-delete" class="danger">Delete</button>
+          <span id="status"></span>
+        </div>
+
+        <div class="tool-row">
+          <div class="tool-group">
+            <span class="tool-label">Selected</span>
+            <div id="selected-entry" class="entry-thumb empty" title="No entry selected"></div>
+            <span id="selected-info" class="muted">none</span>
+            <button id="btn-clear-selection" title="Clear selection">✕</button>
+          </div>
+          <div class="tool-group">
+            <span class="tool-label">Rotation</span>
+            <span id="rotation-indicator" class="rot-pill">0° (N)</span>
+            <span class="kbd-hint">press <kbd>R</kbd> to cycle</span>
+          </div>
+          <div class="tool-group">
+            <span class="tool-label">Tex</span>
+            <span id="tex-indicator" class="rot-pill">0 colormap</span>
+            <span class="kbd-hint">press <kbd>T</kbd> to cycle</span>
+          </div>
+          <div class="tool-group" style="margin-left:auto">
+            <span class="muted">L-click place · R-click erase · click perim = doorway · click deco to select</span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="canvas"></canvas>
+          <div id="deco-panel" class="deco-panel hidden">
+            <h3>Deco</h3>
+            <div class="deco-row"><label>ox <input id="deco-ox" type="number" step="0.1" /></label></div>
+            <div class="deco-row"><label>oy <input id="deco-oy" type="number" step="0.1" /></label></div>
+            <div class="deco-row"><label>height <input id="deco-h" type="number" step="0.1" /></label></div>
+            <div class="deco-row"><label>rot <select id="deco-rot"><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></label></div>
+            <button id="deco-delete" class="danger">Delete deco</button>
+          </div>
+        </div>
+
+        <div class="palette-wrap">
+          <div class="palette-header">
+            <div class="tabs">
+              <button class="tab active" data-tab="module">Modules</button>
+              <button class="tab" data-tab="wall">Walls</button>
+              <button class="tab" data-tab="deco">Decos</button>
+            </div>
+            <label class="muted">
+              kit filter
+              <select id="palette-kit-filter">
+                <option value="auto">auto (room's kit)</option>
+                <option value="dungeon">dungeon</option>
+                <option value="space">space</option>
+                <option value="furniture">furniture</option>
+              </select>
+            </label>
+          </div>
+          <div id="palette" class="palette"></div>
+        </div>
+      </main>
+
+      <aside class="info">
+        <h2>Validation</h2>
+        <ul id="issues"></ul>
+        <h2>Summary</h2>
+        <ul id="summary"></ul>
+        <h2>Help</h2>
+        <ul class="help">
+          <li><b>Modules</b> occupy N × M cells. Rotation rotates the whole module.</li>
+          <li><b>Walls</b> live in a cell. Rotation picks the cell edge they face (0=N, 1=E, 2=S, 3=W).</li>
+          <li><b>Decos</b> are placed at the clicked sub-cell position. Click a deco to edit its <code>ox</code>, <code>oy</code>, <code>height</code>, <code>rot</code>.</li>
+          <li>Doorways: click the perimeter chrome (gray frame) to toggle.</li>
+          <li>Y is up, X right, Z forward. Editor's screen-Y is world Z.</li>
+          <li>Saves write to <code>rooms3d/&lt;id&gt;.json</code> on the dev server.</li>
+        </ul>
+      </aside>
+    </div>
+    <script type="module" src="/src/editor3d/main.ts"></script>
+  </body>
+</html>

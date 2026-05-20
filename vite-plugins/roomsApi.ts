@@ -3,12 +3,16 @@ import { promises as fs } from 'node:fs';
 import { resolve, join } from 'node:path';
 
 // Dev-only middleware that lets the editor read/write room JSON files
-// directly to the rooms/ directory. Not bundled for production.
+// directly to a given directory. Not bundled for production. Mount once
+// per (route, dir) pair — e.g., one for 2D rooms, one for 3D rooms.
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
-export function roomsApiPlugin(roomsDir: string): Plugin {
+export function roomsApiPlugin(route: string, roomsDir: string): Plugin {
   const dir = resolve(roomsDir);
+  const basePath = route.startsWith('/') ? route : `/${route}`;
+  const listRe = new RegExp(`^${basePath}/?$`);
+  const itemRe = new RegExp(`^${basePath}/([^/?#]+)`);
 
   async function ensureDir(): Promise<void> {
     await fs.mkdir(dir, { recursive: true });
@@ -30,19 +34,21 @@ export function roomsApiPlugin(roomsDir: string): Plugin {
   }
 
   return {
-    name: 'rooms-api',
+    name: `rooms-api(${basePath})`,
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = req.url ?? '';
-        if (!url.startsWith('/api/rooms')) return next();
+        // Only handle this exact route or sub-paths of it — don't swallow
+        // sibling routes like /api/rooms3d when basePath is /api/rooms.
+        if (url !== basePath && !url.startsWith(basePath + '/')) return next();
 
         try {
           await ensureDir();
           res.setHeader('Content-Type', 'application/json');
 
-          // /api/rooms        -> list
-          if (url === '/api/rooms' || url === '/api/rooms/') {
+          // List
+          if (listRe.test(url)) {
             if (req.method === 'GET') {
               const files = await fs.readdir(dir);
               const ids = files
@@ -58,8 +64,8 @@ export function roomsApiPlugin(roomsDir: string): Plugin {
             return;
           }
 
-          // /api/rooms/:id
-          const idMatch = url.match(/^\/api\/rooms\/([^/?#]+)/);
+          // Item
+          const idMatch = url.match(itemRe);
           if (idMatch) {
             const id = decodeURIComponent(idMatch[1]!);
             if (!isValidId(id)) {

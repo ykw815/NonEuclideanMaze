@@ -5,7 +5,10 @@ import { roomsApiPlugin } from './vite-plugins/roomsApi';
 export default defineConfig({
   root: '.',
   publicDir: 'asset',
-  plugins: [roomsApiPlugin('./rooms')],
+  plugins: [
+    roomsApiPlugin('/api/rooms', './rooms'),
+    roomsApiPlugin('/api/rooms3d', './rooms3d'),
+  ],
   server: {
     port: 5173,
     open: false,
@@ -19,6 +22,7 @@ export default defineConfig({
         render2d: resolve(__dirname, '2d.html'),
         render3d: resolve(__dirname, '3d.html'),
         editor: resolve(__dirname, 'editor.html'),
+        editor3d: resolve(__dirname, 'editor3d.html'),
       },
     },
   },
