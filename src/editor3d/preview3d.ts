@@ -35,8 +35,15 @@ const FLOOR_COLOR = 0x2c2f38;
 const HOVER_OK = 0x7bc88a;
 const HOVER_BAD = 0xd96b6b;
 const HOVER_WALL = 0x6ea8ff;
-const FOOTPRINT_HIGHLIGHT = 0x6ea8ff;
 const PLACEHOLDER_COLOR = 0x3a4150;
+
+// Deco bbox outline colors:
+//   - default: dim grey-blue so all decos are findable but unobtrusive
+//   - hovered: warm yellow so the deco under the cursor pops
+//   - selected: bright accent so the active edit target is unambiguous
+const DECO_OUTLINE_DEFAULT = 0x6a7180;
+const DECO_OUTLINE_HOVER = 0xfac865;
+const DECO_OUTLINE_SELECTED = 0x6ea8ff;
 
 // Kenney furniture items are at real meter scale; the modular dungeon /
 // space kit uses a 4 m cell that feels like "giant" architecture. Scale
@@ -76,11 +83,13 @@ export class Preview3D {
   private currentRoom: RoomTemplate3D | null = null;
   private hover: HoverState | null = null;
   private selectedDecoIdx: number | null = null;
+  private hoveredDecoIdx: number | null = null;
 
   private worldGroup = new THREE.Group();
   private chromeGroup = new THREE.Group();
   private hoverGroup = new THREE.Group();
-  private decoSelectionGroup = new THREE.Group();
+  // Persistent bbox outlines for every deco, recoloured by selection/hover.
+  private decoOutlinesGroup = new THREE.Group();
 
   // Cached prototype scenes (deep-cloned per placement).
   private glbCache = new Map<string, THREE.Group>();
@@ -104,7 +113,7 @@ export class Preview3D {
     this.scene.add(this.worldGroup);
     this.scene.add(this.chromeGroup);
     this.scene.add(this.hoverGroup);
-    this.scene.add(this.decoSelectionGroup);
+    this.scene.add(this.decoOutlinesGroup);
 
     // Lighting: ambient + one warm key light from above.
     this.scene.add(new THREE.AmbientLight(0xffffff, 0.65));
@@ -167,8 +176,37 @@ export class Preview3D {
   }
 
   setSelectedDeco(idx: number | null): void {
+    if (this.selectedDecoIdx === idx) return;
     this.selectedDecoIdx = idx;
-    this.rebuildDecoSelection();
+    this.rebuildDecoOutlines();
+  }
+
+  setHoveredDeco(idx: number | null): void {
+    if (this.hoveredDecoIdx === idx) return;
+    this.hoveredDecoIdx = idx;
+    this.rebuildDecoOutlines();
+  }
+
+  // AABB hit-test against deco bboxes (with 90° rotation + furniture scale
+  // applied). Returns the topmost (last-placed) hit, or -1.
+  pickDecoAt(worldX: number, worldZ: number): number {
+    const r = this.currentRoom;
+    if (!r) return -1;
+    for (let i = r.decos.length - 1; i >= 0; i--) {
+      const d = r.decos[i]!;
+      const e = getEntry(d.entryId);
+      if (!e) continue;
+      const scale = isFurniture(e.id) ? FURNITURE_SCALE : 1;
+      const sx = e.sizeMeters[0] * scale;
+      const sz = e.sizeMeters[2] * scale;
+      const rot90 = d.rotation % 2 === 1;
+      const halfX = (rot90 ? sz : sx) / 2;
+      const halfZ = (rot90 ? sx : sz) / 2;
+      const cx = d.cellX * CELL + HALF_CELL + d.ox;
+      const cz = d.cellY * CELL + HALF_CELL + d.oy;
+      if (Math.abs(worldX - cx) <= halfX && Math.abs(worldZ - cz) <= halfZ) return i;
+    }
+    return -1;
   }
 
   resize(w: number, h: number): void {
@@ -338,7 +376,18 @@ export class Preview3D {
     const wrap = new THREE.Group();
     const cached = this.glbCache.get(entry.file);
     if (cached) {
-      wrap.add(cached.clone(true));
+      // Clone materials so a per-placement texture-variant swap (variation-a /
+      // variation-b) mutates only this instance's materials. Without this,
+      // tex 1/2 modifies the shared cached material and bleeds back into
+      // every later tex 0 placement of the same GLB.
+      const clone = cached.clone(true);
+      clone.traverse((node) => {
+        const mesh = node as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const m = mesh.material as THREE.Material | THREE.Material[];
+        mesh.material = Array.isArray(m) ? m.map((mm) => mm.clone()) : m.clone();
+      });
+      wrap.add(clone);
     } else {
       // Placeholder box sized to the entry's bbox, while async load runs.
       const size = entry.sizeMeters;
@@ -364,7 +413,7 @@ export class Preview3D {
     disposeGroup(this.worldGroup);
     disposeGroup(this.chromeGroup);
     disposeGroup(this.hoverGroup);
-    disposeGroup(this.decoSelectionGroup);
+    disposeGroup(this.decoOutlinesGroup);
 
     const r = this.currentRoom;
     if (!r) {
@@ -417,7 +466,7 @@ export class Preview3D {
     });
 
     this.rebuildChrome();
-    this.rebuildDecoSelection();
+    this.rebuildDecoOutlines();
     this.rebuildHover();
     this.renderOnce();
   }
@@ -541,32 +590,39 @@ export class Preview3D {
     this.renderOnce();
   }
 
-  private rebuildDecoSelection(): void {
-    disposeGroup(this.decoSelectionGroup);
+  private rebuildDecoOutlines(): void {
+    disposeGroup(this.decoOutlinesGroup);
     const r = this.currentRoom;
-    if (!r || this.selectedDecoIdx == null) return;
-    const d = r.decos[this.selectedDecoIdx];
-    if (!d) return;
-    const e = getEntry(d.entryId);
-    if (!e) return;
-    // Outline the deco's bbox at the same scale the mesh is rendered at.
-    const scale = isFurniture(e.id) ? FURNITURE_SCALE : 1;
-    const sx = e.sizeMeters[0] * scale;
-    const sy = e.sizeMeters[1] * scale;
-    const sz = e.sizeMeters[2] * scale;
-    const geom = new THREE.BoxGeometry(sx, sy, sz);
-    const edges = new THREE.EdgesGeometry(geom);
-    const lines = new THREE.LineSegments(
-      edges,
-      new THREE.LineBasicMaterial({ color: FOOTPRINT_HIGHLIGHT }),
-    );
-    const wx = d.cellX * CELL + HALF_CELL + d.ox;
-    const wz = d.cellY * CELL + HALF_CELL + d.oy;
-    const wy = d.height + sy / 2 + e.bboxMin[1] * scale;
-    lines.position.set(wx, wy, wz);
-    lines.rotation.y = -d.rotation * (Math.PI / 2);
-    this.decoSelectionGroup.add(lines);
-    geom.dispose();
+    if (!r) return;
+    r.decos.forEach((d, idx) => {
+      const e = getEntry(d.entryId);
+      if (!e) return;
+      const scale = isFurniture(e.id) ? FURNITURE_SCALE : 1;
+      const sx = e.sizeMeters[0] * scale;
+      const sy = e.sizeMeters[1] * scale;
+      const sz = e.sizeMeters[2] * scale;
+      const isSelected = idx === this.selectedDecoIdx;
+      const isHovered = !isSelected && idx === this.hoveredDecoIdx;
+      const color = isSelected
+        ? DECO_OUTLINE_SELECTED
+        : isHovered
+        ? DECO_OUTLINE_HOVER
+        : DECO_OUTLINE_DEFAULT;
+      const opacity = isSelected ? 1 : isHovered ? 0.9 : 0.45;
+      const geom = new THREE.BoxGeometry(sx, sy, sz);
+      const edges = new THREE.EdgesGeometry(geom);
+      const lines = new THREE.LineSegments(
+        edges,
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
+      );
+      const wx = d.cellX * CELL + HALF_CELL + d.ox;
+      const wz = d.cellY * CELL + HALF_CELL + d.oy;
+      const wy = d.height + sy / 2 + e.bboxMin[1] * scale;
+      lines.position.set(wx, wy, wz);
+      lines.rotation.y = -d.rotation * (Math.PI / 2);
+      this.decoOutlinesGroup.add(lines);
+      geom.dispose();
+    });
     this.renderOnce();
   }
 }

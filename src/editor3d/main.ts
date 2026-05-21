@@ -461,23 +461,12 @@ function eraseAt(cx: number, cy: number, ox: number, oy: number): void {
   markDirty();
 }
 
-// Distance-based deco hit-test in world coords (XZ plane). ox/oy = sub-cell
-// offsets in meters; we use the cell-center + offsets as the hit point.
+// AABB hit-test against deco bboxes; delegated to preview so the rotation +
+// furniture-scale logic stays in one place.
 function pickDeco(cx: number, cy: number, ox: number, oy: number): number {
-  const r = state.currentRoom;
-  if (!r) return -1;
-  const hitX = cx * CELL + CELL / 2 + ox;
-  const hitZ = cy * CELL + CELL / 2 + oy;
-  const RADIUS = 0.7; // meters
-  let best = -1;
-  let bestDist = RADIUS * RADIUS;
-  r.decos.forEach((d, idx) => {
-    const dx = hitX - (d.cellX * CELL + CELL / 2 + d.ox);
-    const dz = hitZ - (d.cellY * CELL + CELL / 2 + d.oy);
-    const dsq = dx * dx + dz * dz;
-    if (dsq < bestDist) { bestDist = dsq; best = idx; }
-  });
-  return best;
+  const worldX = cx * CELL + CELL / 2 + ox;
+  const worldZ = cy * CELL + CELL / 2 + oy;
+  return preview.pickDecoAt(worldX, worldZ);
 }
 
 function toggleDoorway(side: DoorSide, pos: number): void {
@@ -564,6 +553,17 @@ function pushHover(): void {
   preview.setHover({ worldX: world.x, worldZ: world.z, selected: e, rotation: state.rotation, valid });
 }
 
+// Track which deco is under the cursor so its bbox lights up. Runs whether
+// or not a palette entry is selected — the highlight is purely a navigation
+// affordance.
+function pushDecoHover(): void {
+  if (preview.getMode() !== 'top' || !lastHover) { preview.setHoveredDeco(null); return; }
+  const world = preview.canvasToWorld(lastHover.canvasX, lastHover.canvasY);
+  if (!world) { preview.setHoveredDeco(null); return; }
+  const idx = preview.pickDecoAt(world.x, world.z);
+  preview.setHoveredDeco(idx >= 0 ? idx : null);
+}
+
 // -----------------------------------------------------------------------------
 // Mouse handlers
 // -----------------------------------------------------------------------------
@@ -577,8 +577,13 @@ $canvas.addEventListener('mousemove', (ev) => {
   const { x, y } = eventCanvasXY(ev);
   lastHover = { canvasX: x, canvasY: y };
   pushHover();
+  pushDecoHover();
 });
-$canvas.addEventListener('mouseleave', () => { lastHover = null; preview.setHover(null); });
+$canvas.addEventListener('mouseleave', () => {
+  lastHover = null;
+  preview.setHover(null);
+  preview.setHoveredDeco(null);
+});
 $canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
 $canvas.addEventListener('mousedown', (ev) => {
