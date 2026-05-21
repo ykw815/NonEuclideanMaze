@@ -4,13 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>3D Renderer — Non-Euclidean Maze</title>
-    <style>
-      html, body { margin: 0; height: 100%; background: #000; color: #e6e6e6; font-family: system-ui, sans-serif; }
-      .placeholder { display: flex; align-items: center; justify-content: center; height: 100%; }
-    </style>
+    <link rel="stylesheet" href="/src/render3d/style.css" />
   </head>
   <body>
-    <div class="placeholder">3D renderer — not yet implemented. See CLAUDE.md Phase 7+.</div>
+    <canvas id="canvas"></canvas>
+
+    <div id="hud">
+      <div class="row"><span class="key">WASD</span> move &nbsp; <span class="key">Mouse</span> look &nbsp; <span class="key">Shift</span> sprint</div>
+      <div class="row"><span class="key">Ctrl+Shift+D</span> debug top-down &nbsp; <span class="key">Esc</span> release mouse</div>
+    </div>
+
+    <div id="room-picker">
+      <span class="muted">Room</span>
+      <select id="room-select"></select>
+    </div>
+
+    <div id="overlay-lock">
+      <div class="panel">
+        <div><b>Click</b> to lock mouse and walk around</div>
+        <div class="muted" style="margin-top: 6px; font-size: 11px">
+          Press <b>Esc</b> to release · <b>Ctrl+Shift+D</b> for debug view
+        </div>
+      </div>
+    </div>
+
+    <div id="status">loading…</div>
+
     <script type="module" src="/src/render3d/main.ts"></script>
   </body>
 </html>

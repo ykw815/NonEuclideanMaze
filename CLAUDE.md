@@ -39,8 +39,8 @@ and decide whether to include it in a larger game, and if so, which view.
 | 6     | ✅ done      | 3D asset manifests: dungeon + space + furniture kits, kinds = module/wall/deco |
 | 7     | ✅ done      | 3D editor: live three.js top-down + orbit preview, module/wall/deco placement, tex variants, doorways |
 | 8     | ✅ done      | 26 rooms authored under `rooms3d/` (mix of dungeon + space kits) |
-| 9     | ⬜ not started | three.js renderer baseline (single 3D room, FPS + robot model) |
-| 10–12 | ⬜ not started | 3D generator, portal rendering, Discord-demo polish     |
+| 9     | ✅ done      | 3D renderer baseline: single room, FPS pointer-lock controls, wall-AABB collision, robot model, Ctrl+Shift+D debug top-down |
+| 10–12 | ⬜ not started | 3D generator + doorway teleport, portal rendering, Discord-demo polish |
 
 What exists today:
 

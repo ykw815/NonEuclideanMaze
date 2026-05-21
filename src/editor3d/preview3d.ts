@@ -8,26 +8,29 @@
 // placeholder box stands in. When the load finishes, the scene rebuilds.
 
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import {
   effectiveFootprint,
-  type CellPlacement,
-  type DecoPlacement,
   type Rotation,
   type RoomTemplate3D,
 } from '../core3d/roomTemplate3d';
 import {
   getEntry,
-  MANIFESTS,
-  type KitId,
   type ManifestEntry,
 } from '../core3d/manifest';
+import {
+  AssetCache,
+  CELL,
+  FURNITURE_SCALE,
+  HALF_CELL,
+  isFurniture,
+  placeDeco,
+  placeModule,
+  placeWall,
+} from '../core3d/scene3d';
 
-const CELL = 4;
 const ROOM_HEIGHT = 4.5;          // chrome / wall height for visual sizing
-const HALF_CELL = CELL / 2;
 const CHROME_COLOR = 0x5a6172;
 const CHROME_DOOR_COLOR = 0x6ea8ff;
 const CHROME_CORNER_COLOR = 0x1a1d23;
@@ -35,7 +38,6 @@ const FLOOR_COLOR = 0x2c2f38;
 const HOVER_OK = 0x7bc88a;
 const HOVER_BAD = 0xd96b6b;
 const HOVER_WALL = 0x6ea8ff;
-const PLACEHOLDER_COLOR = 0x3a4150;
 
 // Deco bbox outline colors:
 //   - default: dim grey-blue so all decos are findable but unobtrusive
@@ -44,15 +46,6 @@ const PLACEHOLDER_COLOR = 0x3a4150;
 const DECO_OUTLINE_DEFAULT = 0x6a7180;
 const DECO_OUTLINE_HOVER = 0xfac865;
 const DECO_OUTLINE_SELECTED = 0x6ea8ff;
-
-// Kenney furniture items are at real meter scale; the modular dungeon /
-// space kit uses a 4 m cell that feels like "giant" architecture. Scale
-// furniture so a 1.6 m bed reads believably inside the cell.
-const FURNITURE_SCALE = 4;
-
-function isFurniture(entryId: string): boolean {
-  return entryId.startsWith('furniture:');
-}
 
 export type CameraMode = 'top' | 'orbit';
 
@@ -91,19 +84,10 @@ export class Preview3D {
   // Persistent bbox outlines for every deco, recoloured by selection/hover.
   private decoOutlinesGroup = new THREE.Group();
 
-  // Cached prototype scenes (deep-cloned per placement).
-  private glbCache = new Map<string, THREE.Group>();
-  // Pending GLB load promises so we don't double-fetch.
-  private glbPending = new Map<string, Promise<THREE.Group>>();
-  // Cached textures by URL (for variant swap).
-  private texCache = new Map<string, THREE.Texture>();
-  // Per-kit variant textures, lazily loaded.
-  private kitVariantTex = new Map<KitId, (THREE.Texture | null)[]>();
-
-  private loader = new GLTFLoader();
-  private texLoader = new THREE.TextureLoader();
+  private assets: AssetCache;
 
   constructor(public canvas: HTMLCanvasElement, private callbacks: PreviewCallbacks = {}) {
+    this.assets = new AssetCache({ onAssetLoaded: () => this.callbacks.onAssetLoaded?.() });
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(0x0c0d11);
@@ -278,134 +262,6 @@ export class Preview3D {
   }
 
   // -------------------------------------------------------------------------
-  // Asset loading (GLB + texture variants)
-  // -------------------------------------------------------------------------
-
-  private async loadGLB(url: string): Promise<THREE.Group> {
-    const cached = this.glbCache.get(url);
-    if (cached) return cached;
-    const pending = this.glbPending.get(url);
-    if (pending) return pending;
-    const promise = new Promise<THREE.Group>((resolve, reject) => {
-      this.loader.load(
-        url,
-        (gltf) => {
-          const scene = gltf.scene as THREE.Group;
-          // Ensure SRGB on baked textures.
-          scene.traverse((obj) => {
-            if ((obj as THREE.Mesh).isMesh) {
-              const m = (obj as THREE.Mesh).material as THREE.Material | THREE.Material[];
-              const fix = (mm: THREE.Material): void => {
-                const map = (mm as THREE.MeshStandardMaterial).map;
-                if (map) map.colorSpace = THREE.SRGBColorSpace;
-              };
-              if (Array.isArray(m)) m.forEach(fix);
-              else fix(m);
-            }
-          });
-          this.glbCache.set(url, scene);
-          this.glbPending.delete(url);
-          resolve(scene);
-        },
-        undefined,
-        (err) => {
-          this.glbPending.delete(url);
-          reject(err as Error);
-        },
-      );
-    });
-    this.glbPending.set(url, promise);
-    promise.then(() => this.callbacks.onAssetLoaded?.()).catch(() => {});
-    return promise;
-  }
-
-  private async loadTextureForKit(kit: KitId, variant: number): Promise<THREE.Texture | null> {
-    const kitManifest = MANIFESTS[kit];
-    const variants = kitManifest.textureVariants;
-    if (!variants) return null;
-    const url = variants[variant];
-    if (!url) return null;
-    const cached = this.texCache.get(url);
-    if (cached) return cached;
-    return new Promise<THREE.Texture | null>((resolve) => {
-      this.texLoader.load(
-        url,
-        (tex) => {
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.flipY = false;
-          this.texCache.set(url, tex);
-          this.callbacks.onAssetLoaded?.();
-          resolve(tex);
-        },
-        undefined,
-        () => resolve(null),
-      );
-    });
-  }
-
-  private applyTextureVariant(group: THREE.Group, kit: KitId, variant: number): void {
-    if (variant === 0) return; // colormap = default GLB texture
-    void this.loadTextureForKit(kit, variant).then((tex) => {
-      if (!tex) return;
-      group.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const m = (obj as THREE.Mesh).material as THREE.Material | THREE.Material[];
-          const apply = (mm: THREE.Material): void => {
-            const std = mm as THREE.MeshStandardMaterial;
-            if (std.map) std.map = tex;
-            mm.needsUpdate = true;
-          };
-          if (Array.isArray(m)) m.forEach(apply);
-          else apply(m);
-        }
-      });
-      this.renderOnce();
-    });
-  }
-
-  // Instantiate a placement: return a Group either holding the cloned GLB
-  // (if loaded) or a placeholder box (if still loading). Returns the group
-  // so the caller can position it.
-  //
-  // Furniture-kit items are at real human-meter scale (a bed is 1.6 m wide),
-  // but the Kenney modular kits use a "giant" 4 m grid where rooms feel
-  // huge. We scale furniture uniformly so a piece reads at a believable
-  // size inside the cell rather than ant-sized. FURNITURE_SCALE is the
-  // chosen multiplier.
-  private instantiateEntry(entry: ManifestEntry): THREE.Group {
-    const wrap = new THREE.Group();
-    const cached = this.glbCache.get(entry.file);
-    if (cached) {
-      // Clone materials so a per-placement texture-variant swap (variation-a /
-      // variation-b) mutates only this instance's materials. Without this,
-      // tex 1/2 modifies the shared cached material and bleeds back into
-      // every later tex 0 placement of the same GLB.
-      const clone = cached.clone(true);
-      clone.traverse((node) => {
-        const mesh = node as THREE.Mesh;
-        if (!mesh.isMesh) return;
-        const m = mesh.material as THREE.Material | THREE.Material[];
-        mesh.material = Array.isArray(m) ? m.map((mm) => mm.clone()) : m.clone();
-      });
-      wrap.add(clone);
-    } else {
-      // Placeholder box sized to the entry's bbox, while async load runs.
-      const size = entry.sizeMeters;
-      const placeholder = new THREE.Mesh(
-        new THREE.BoxGeometry(size[0], size[1], size[2]),
-        new THREE.MeshStandardMaterial({ color: PLACEHOLDER_COLOR, opacity: 0.6, transparent: true }),
-      );
-      placeholder.position.y = size[1] / 2 + entry.bboxMin[1];
-      wrap.add(placeholder);
-      void this.loadGLB(entry.file);
-    }
-    if (entry.id.startsWith('furniture:')) {
-      wrap.scale.setScalar(FURNITURE_SCALE);
-    }
-    return wrap;
-  }
-
-  // -------------------------------------------------------------------------
   // Scene building
   // -------------------------------------------------------------------------
 
@@ -441,7 +297,7 @@ export class Preview3D {
         for (const p of r.cells[y]![x]!) {
           const e = getEntry(p.entryId);
           if (!e) continue;
-          const obj = this.instantiateEntry(e);
+          const obj = this.assets.instantiateEntry(e);
           if (e.kind === 'module') {
             placeModule(obj, x, y, p, e);
           } else if (e.kind === 'wall') {
@@ -449,7 +305,7 @@ export class Preview3D {
           }
           // Texture variant (skip variant 0 = default).
           if (p.tex !== 0 && (r.kit === 'dungeon' || r.kit === 'space')) {
-            this.applyTextureVariant(obj, r.kit, p.tex);
+            this.assets.applyTextureVariant(obj, r.kit, p.tex);
           }
           this.worldGroup.add(obj);
         }
@@ -460,7 +316,7 @@ export class Preview3D {
     r.decos.forEach((d) => {
       const e = getEntry(d.entryId);
       if (!e) return;
-      const obj = this.instantiateEntry(e);
+      const obj = this.assets.instantiateEntry(e);
       placeDeco(obj, d);
       this.worldGroup.add(obj);
     });
@@ -625,36 +481,6 @@ export class Preview3D {
     });
     this.renderOnce();
   }
-}
-
-// ---------------------------------------------------------------------------
-// Placement math (module / wall / deco → THREE.Object3D transform)
-// ---------------------------------------------------------------------------
-
-function placeModule(obj: THREE.Object3D, x: number, y: number, p: CellPlacement, e: ManifestEntry): void {
-  const fp = e.footprintCells ?? [1, 1];
-  const [w, h] = effectiveFootprint(fp, p.rotation);
-  obj.position.set(x * CELL + (w * CELL) / 2, 0, y * CELL + (h * CELL) / 2);
-  obj.rotation.y = -p.rotation * (Math.PI / 2);
-}
-
-function placeWall(obj: THREE.Object3D, x: number, y: number, p: CellPlacement): void {
-  // Kenney's wall meshes face the −Z direction by default; for a wall on a
-  // cell's N edge we want it facing INTO the cell (+Z), so every base
-  // rotation gets +π. Long axis of the wall is along X locally.
-  const cx = x * CELL + HALF_CELL;
-  const cz = y * CELL + HALF_CELL;
-  switch (p.rotation) {
-    case 0: obj.position.set(cx, 0, y * CELL); obj.rotation.y = Math.PI; break;
-    case 1: obj.position.set((x + 1) * CELL, 0, cz); obj.rotation.y = Math.PI / 2; break;
-    case 2: obj.position.set(cx, 0, (y + 1) * CELL); obj.rotation.y = 0; break;
-    case 3: obj.position.set(x * CELL, 0, cz); obj.rotation.y = -Math.PI / 2; break;
-  }
-}
-
-function placeDeco(obj: THREE.Object3D, d: DecoPlacement): void {
-  obj.position.set(d.cellX * CELL + HALF_CELL + d.ox, d.height, d.cellY * CELL + HALF_CELL + d.oy);
-  obj.rotation.y = -d.rotation * (Math.PI / 2);
 }
 
 // ---------------------------------------------------------------------------
