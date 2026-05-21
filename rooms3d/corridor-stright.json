@@ -1,0 +1,56 @@
+{
+  "id": "corridor-stright",
+  "width": 3,
+  "height": 3,
+  "kit": "dungeon",
+  "cells": [
+    [
+      [],
+      [
+        {
+          "entryId": "dungeon:corridor",
+          "rotation": 3,
+          "tex": 0
+        }
+      ],
+      []
+    ],
+    [
+      [],
+      [
+        {
+          "entryId": "dungeon:corridor",
+          "rotation": 3,
+          "tex": 0
+        }
+      ],
+      []
+    ],
+    [
+      [],
+      [
+        {
+          "entryId": "dungeon:corridor",
+          "rotation": 3,
+          "tex": 0
+        }
+      ],
+      []
+    ]
+  ],
+  "decos": [],
+  "doorways": [
+    {
+      "id": "d0-N-1",
+      "side": "N",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d1-S-1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    }
+  ]
+}

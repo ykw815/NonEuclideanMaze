@@ -1,21 +1,22 @@
 {
-  "id": "test-1",
+  "id": "space-corridor-stright",
   "width": 3,
   "height": 3,
-  "kit": "dungeon",
+  "kit": "space",
   "cells": [
     [
       [],
       [
         {
           "entryId": "space:corridor",
-          "rotation": 0,
+          "rotation": 1,
           "tex": 0
         }
       ],
       []
     ],
     [
+      [],
       [
         {
           "entryId": "space:corridor",
@@ -23,27 +24,14 @@
           "tex": 0
         }
       ],
-      [
-        {
-          "entryId": "space:corridor-intersection",
-          "rotation": 1,
-          "tex": 0
-        }
-      ],
-      [
-        {
-          "entryId": "space:corridor",
-          "rotation": 1,
-          "tex": 0
-        }
-      ]
+      []
     ],
     [
       [],
       [
         {
           "entryId": "space:corridor",
-          "rotation": 0,
+          "rotation": 1,
           "tex": 0
         }
       ],
@@ -61,18 +49,6 @@
     {
       "id": "d1-S-1",
       "side": "S",
-      "position": 1,
-      "width": 1
-    },
-    {
-      "id": "d2-W-1",
-      "side": "W",
-      "position": 1,
-      "width": 1
-    },
-    {
-      "id": "d3-E-1",
-      "side": "E",
       "position": 1,
       "width": 1
     }

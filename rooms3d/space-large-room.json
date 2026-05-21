@@ -1,0 +1,113 @@
+{
+  "id": "space-large-room",
+  "width": 5,
+  "height": 5,
+  "kit": "space",
+  "cells": [
+    [
+      [
+        {
+          "entryId": "space:room-large",
+          "rotation": 2,
+          "tex": 0
+        }
+      ],
+      [],
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      [],
+      [],
+      []
+    ]
+  ],
+  "decos": [
+    {
+      "entryId": "furniture:deskCorner",
+      "cellX": 3,
+      "cellY": 1,
+      "ox": 1.98926966479568,
+      "oy": -1.9017958955136613,
+      "height": 0,
+      "rotation": 2
+    },
+    {
+      "entryId": "furniture:chairDesk",
+      "cellX": 3,
+      "cellY": 1,
+      "ox": -0.1,
+      "oy": -1.3,
+      "height": 0,
+      "rotation": 1
+    },
+    {
+      "entryId": "furniture:plantSmall2",
+      "cellX": 3,
+      "cellY": 0,
+      "ox": -1.198297095955013,
+      "oy": 1.2598807511929273,
+      "height": 0,
+      "rotation": 2
+    },
+    {
+      "entryId": "furniture:lampSquareFloor",
+      "cellX": 4,
+      "cellY": 1,
+      "ox": 0.5896530748817739,
+      "oy": 1.1161681763426268,
+      "height": 0,
+      "rotation": 2
+    }
+  ],
+  "doorways": [
+    {
+      "id": "d0-N-2",
+      "side": "N",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "d1-E-2",
+      "side": "E",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "d2-S-2",
+      "side": "S",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "d3-W-2",
+      "side": "W",
+      "position": 2,
+      "width": 1
+    }
+  ]
+}

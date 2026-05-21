@@ -1,0 +1,56 @@
+{
+  "id": "space-corridor-turn",
+  "width": 3,
+  "height": 3,
+  "kit": "space",
+  "cells": [
+    [
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [
+        {
+          "entryId": "space:corridor-corner",
+          "rotation": 2,
+          "tex": 0
+        }
+      ],
+      [
+        {
+          "entryId": "space:corridor",
+          "rotation": 2,
+          "tex": 0
+        }
+      ]
+    ],
+    [
+      [],
+      [
+        {
+          "entryId": "space:corridor",
+          "rotation": 1,
+          "tex": 0
+        }
+      ],
+      []
+    ]
+  ],
+  "decos": [],
+  "doorways": [
+    {
+      "id": "d0-S-1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d1-E-1",
+      "side": "E",
+      "position": 1,
+      "width": 1
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "large-room",
+  "width": 5,
+  "height": 5,
+  "kit": "dungeon",
+  "cells": [
+    [
+      [
+        {
+          "entryId": "dungeon:room-large",
+          "rotation": 2,
+          "tex": 0
+        }
+      ],
+      [],
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      [],
+      [],
+      []
+    ]
+  ],
+  "decos": [],
+  "doorways": [
+    {
+      "id": "d0-N-2",
+      "side": "N",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "d1-W-2",
+      "side": "W",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "d2-S-2",
+      "side": "S",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "d3-E-2",
+      "side": "E",
+      "position": 2,
+      "width": 1
+    }
+  ]
+}

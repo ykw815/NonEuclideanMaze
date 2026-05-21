@@ -36,8 +36,11 @@ and decide whether to include it in a larger game, and if so, which view.
 | 3     | ✅ done      | Maze generator + instant-teleport doorway crossing     |
 | 4     | ✅ done      | Portal rendering: see into adjacent rooms via clipped recursion |
 | 5     | ✅ done      | LOS-pruned recursion, depth 6, stable frustum, 1-px collision |
-| 6     | 🟡 in design | 3D pivot: pick asset abstraction, design 3D editor + schema |
-| 7+    | ⬜ not started | three.js renderer, 3D generator, portal rendering        |
+| 6     | ✅ done      | 3D asset manifests: dungeon + space + furniture kits, kinds = module/wall/deco |
+| 7     | ✅ done      | 3D editor: live three.js top-down + orbit preview, module/wall/deco placement, tex variants, doorways |
+| 8     | ✅ done      | 26 rooms authored under `rooms3d/` (mix of dungeon + space kits) |
+| 9     | ⬜ not started | three.js renderer baseline (single 3D room, FPS + robot model) |
+| 10–12 | ⬜ not started | 3D generator, portal rendering, Discord-demo polish     |
 
 What exists today:
 

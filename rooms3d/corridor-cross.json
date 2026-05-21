@@ -1,0 +1,80 @@
+{
+  "id": "corridor-cross",
+  "width": 3,
+  "height": 3,
+  "kit": "dungeon",
+  "cells": [
+    [
+      [],
+      [
+        {
+          "entryId": "dungeon:corridor",
+          "rotation": 3,
+          "tex": 0
+        }
+      ],
+      []
+    ],
+    [
+      [
+        {
+          "entryId": "dungeon:corridor",
+          "rotation": 0,
+          "tex": 0
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:corridor-intersection",
+          "rotation": 0,
+          "tex": 0
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:corridor",
+          "rotation": 0,
+          "tex": 0
+        }
+      ]
+    ],
+    [
+      [],
+      [
+        {
+          "entryId": "dungeon:corridor",
+          "rotation": 3,
+          "tex": 0
+        }
+      ],
+      []
+    ]
+  ],
+  "decos": [],
+  "doorways": [
+    {
+      "id": "d0-N-1",
+      "side": "N",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d1-E-1",
+      "side": "E",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d2-S-1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d3-W-1",
+      "side": "W",
+      "position": 1,
+      "width": 1
+    }
+  ]
+}

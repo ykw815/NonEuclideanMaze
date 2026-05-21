@@ -1,0 +1,120 @@
+{
+  "id": "space-small-room",
+  "width": 3,
+  "height": 3,
+  "kit": "space",
+  "cells": [
+    [
+      [
+        {
+          "entryId": "space:room-small",
+          "rotation": 2,
+          "tex": 0
+        }
+      ],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      []
+    ]
+  ],
+  "decos": [
+    {
+      "entryId": "furniture:cardboardBoxClosed",
+      "cellX": 2,
+      "cellY": 0,
+      "ox": -0.9802002765700912,
+      "oy": -0.2754487363164291,
+      "height": 0,
+      "rotation": 2
+    },
+    {
+      "entryId": "furniture:cardboardBoxOpen",
+      "cellX": 2,
+      "cellY": 0,
+      "ox": -0.26120025534812896,
+      "oy": 1.1616770121865647,
+      "height": 0,
+      "rotation": 2
+    },
+    {
+      "entryId": "furniture:cardboardBoxOpen",
+      "cellX": 0,
+      "cellY": 2,
+      "ox": 1.2078828852190648,
+      "oy": -0.7904187961966684,
+      "height": 0,
+      "rotation": 3
+    },
+    {
+      "entryId": "furniture:cardboardBoxOpen",
+      "cellX": 0,
+      "cellY": 2,
+      "ox": 0.5487995324322674,
+      "oy": 0.46706623374345035,
+      "height": 0,
+      "rotation": 0
+    },
+    {
+      "entryId": "furniture:cardboardBoxClosed",
+      "cellX": 2,
+      "cellY": 2,
+      "ox": -0.20128358691296278,
+      "oy": -0.3113768800290053,
+      "height": 0,
+      "rotation": 0
+    },
+    {
+      "entryId": "furniture:cardboardBoxClosed",
+      "cellX": 2,
+      "cellY": 2,
+      "ox": -0.9802002765700912,
+      "oy": -0.07185592194517199,
+      "height": 0,
+      "rotation": 1
+    },
+    {
+      "entryId": "furniture:cardboardBoxClosed",
+      "cellX": 2,
+      "cellY": 2,
+      "ox": -1.2198669503107435,
+      "oy": -1.38922119140625,
+      "height": 0,
+      "rotation": 2
+    }
+  ],
+  "doorways": [
+    {
+      "id": "d0-N-1",
+      "side": "N",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d1-W-1",
+      "side": "W",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d2-S-1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d3-E-1",
+      "side": "E",
+      "position": 1,
+      "width": 1
+    }
+  ]
+}

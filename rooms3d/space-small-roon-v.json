@@ -1,0 +1,56 @@
+{
+  "id": "space-small-roon-v",
+  "width": 3,
+  "height": 3,
+  "kit": "space",
+  "cells": [
+    [
+      [
+        {
+          "entryId": "space:room-small-variation",
+          "rotation": 2,
+          "tex": 2
+        }
+      ],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      []
+    ]
+  ],
+  "decos": [],
+  "doorways": [
+    {
+      "id": "d0-W-1",
+      "side": "W",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d1-N-1",
+      "side": "N",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d2-S-1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d3-E-1",
+      "side": "E",
+      "position": 1,
+      "width": 1
+    }
+  ]
+}

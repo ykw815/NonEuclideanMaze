@@ -1,0 +1,63 @@
+{
+  "id": "space-corner",
+  "width": 3,
+  "height": 3,
+  "kit": "space",
+  "cells": [
+    [
+      [
+        {
+          "entryId": "space:room-corner",
+          "rotation": 2,
+          "tex": 0
+        }
+      ],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      []
+    ]
+  ],
+  "decos": [
+    {
+      "entryId": "furniture:pottedPlant",
+      "cellX": 0,
+      "cellY": 0,
+      "ox": 0.06946618495096057,
+      "oy": -0.6946104129631365,
+      "height": 0,
+      "rotation": 2
+    },
+    {
+      "entryId": "furniture:plantSmall1",
+      "cellX": 0,
+      "cellY": 0,
+      "ox": -0.8892005100116531,
+      "oy": 0.08383270080931826,
+      "height": 0,
+      "rotation": 2
+    }
+  ],
+  "doorways": [
+    {
+      "id": "d0-E-1",
+      "side": "E",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d1-S-1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    }
+  ]
+}

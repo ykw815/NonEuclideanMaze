@@ -1,0 +1,50 @@
+{
+  "id": "wide-room",
+  "width": 5,
+  "height": 3,
+  "kit": "dungeon",
+  "cells": [
+    [
+      [
+        {
+          "entryId": "dungeon:room-wide-variation",
+          "rotation": 2,
+          "tex": 0
+        }
+      ],
+      [],
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    [
+      [],
+      [],
+      [],
+      [],
+      []
+    ]
+  ],
+  "decos": [],
+  "doorways": [
+    {
+      "id": "d0-W-1",
+      "side": "W",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d1-E-1",
+      "side": "E",
+      "position": 1,
+      "width": 1
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "id": "side-room-b",
+  "width": 5,
+  "height": 3,
+  "kit": "dungeon",
+  "cells": [
+    [
+      [
+        {
+          "entryId": "dungeon:template-corner",
+          "rotation": 2,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-floor-detail",
+          "rotation": 2,
+          "tex": 2
+        },
+        {
+          "entryId": "dungeon:template-wall",
+          "rotation": 0,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-floor",
+          "rotation": 2,
+          "tex": 2
+        },
+        {
+          "entryId": "dungeon:template-wall",
+          "rotation": 0,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-floor-detail",
+          "rotation": 2,
+          "tex": 2
+        },
+        {
+          "entryId": "dungeon:template-wall",
+          "rotation": 0,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-corner",
+          "rotation": 3,
+          "tex": 2
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "entryId": "dungeon:template-floor",
+          "rotation": 2,
+          "tex": 2
+        },
+        {
+          "entryId": "dungeon:template-wall-detail-a",
+          "rotation": 3,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-floor-detail-a",
+          "rotation": 0,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-floor",
+          "rotation": 2,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-floor-detail-a",
+          "rotation": 1,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-floor",
+          "rotation": 2,
+          "tex": 2
+        },
+        {
+          "entryId": "dungeon:template-wall-detail-a",
+          "rotation": 1,
+          "tex": 2
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "entryId": "dungeon:template-corner",
+          "rotation": 1,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-floor",
+          "rotation": 2,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-floor",
+          "rotation": 2,
+          "tex": 2
+        },
+        {
+          "entryId": "dungeon:template-wall-detail-a",
+          "rotation": 2,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-floor",
+          "rotation": 2,
+          "tex": 2
+        }
+      ],
+      [
+        {
+          "entryId": "dungeon:template-corner",
+          "rotation": 0,
+          "tex": 2
+        }
+      ]
+    ]
+  ],
+  "decos": [],
+  "doorways": [
+    {
+      "id": "d0-S-1",
+      "side": "S",
+      "position": 1,
+      "width": 1
+    },
+    {
+      "id": "d1-S-3",
+      "side": "S",
+      "position": 3,
+      "width": 1
+    }
+  ]
+}
