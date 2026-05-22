@@ -9,6 +9,11 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {
+  acceleratedRaycast,
+  computeBoundsTree,
+  disposeBoundsTree,
+} from 'three-mesh-bvh';
 
 import {
   AssetCache,
@@ -21,6 +26,14 @@ import { getEntry } from '../core3d/manifest';
 import { loadRoom3D, loadRoom3DList } from '../core3d/room3dLoader';
 import type { RoomTemplate3D } from '../core3d/roomTemplate3d';
 
+// Plug three-mesh-bvh into three.js. Mesh.raycast becomes BVH-accelerated;
+// BufferGeometry gets computeBoundsTree()/disposeBoundsTree() so we can
+// build BVHs on the module + wall geometries for fast capsule-vs-mesh
+// collision.
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
 // ---------------------------------------------------------------------------
 // Tunables
 // ---------------------------------------------------------------------------
@@ -31,7 +44,6 @@ const WALK_SPEED = 4;       // m/s
 const SPRINT_MULT = 1.8;
 const MOUSE_SENS = 0.0022;  // radians per CSS pixel of mouse movement
 const PITCH_LIMIT = Math.PI / 2 - 0.01;
-const WALL_THICKNESS = 0.5; // collision AABB thickness for placed walls
 
 const FOV = 70;
 const NEAR = 0.05;
@@ -90,63 +102,133 @@ let usingDebugCam = false;
 const worldGroup = new THREE.Group();
 scene.add(worldGroup);
 
-// Debug overlay group (only visible from debug cam).
+// Debug overlay group — only shown while the top-down camera is active.
+// We hide worldGroup at the same time so the schematic isn't competing
+// with the GLBs.
 const debugGroup = new THREE.Group();
 debugGroup.visible = false;
 scene.add(debugGroup);
 
+// Player marker (a disc + facing arrow) — lives inside debugGroup and is
+// repositioned each frame from player.position / player.yaw.
+const playerMarker = (() => {
+  const g = new THREE.Group();
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(PLAYER_RADIUS, 24),
+    new THREE.MeshBasicMaterial({ color: 0xfac865 }),
+  );
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = 0.05;
+  g.add(disc);
+  // Facing arrow: long thin triangle laid flat, pointing −Z so it agrees
+  // with the FPS camera's default forward.
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.18, 0);
+  shape.lineTo(0.18, 0);
+  shape.lineTo(0, -0.9);
+  shape.lineTo(-0.18, 0);
+  const arrow = new THREE.Mesh(
+    new THREE.ShapeGeometry(shape),
+    new THREE.MeshBasicMaterial({ color: 0xfac865 }),
+  );
+  arrow.rotation.x = -Math.PI / 2;
+  arrow.position.y = 0.06;
+  g.add(arrow);
+  return g;
+})();
+debugGroup.add(playerMarker);
+
+function syncPlayerMarker(): void {
+  playerMarker.position.x = player.position.x;
+  playerMarker.position.z = player.position.z;
+  playerMarker.rotation.y = player.yaw;
+}
+
 // ---------------------------------------------------------------------------
-// Collision: AABBs from outer perimeter + placed walls
+// Collision — BVH-accelerated raycasts against module + wall meshes.
+//
+// Approach: treat the player as an upright cylinder. For a desired axis-
+// aligned motion (dx, dz), cast 3 horizontal rays (left edge / center /
+// right edge of the cylinder) at 3 vertical heights (ankle, hip, head) in
+// the motion direction. If any ray hits before `len + radius`, the move
+// is rejected for that axis. Per-axis testing lets the player slide along
+// a wall when moving diagonally into it.
+//
+// Decos are intentionally pass-through (filtered out via userData.kind).
+// Placeholder boxes (used while a GLB is still loading) are also filtered
+// so they don't form temporary walls at the room's edges.
 // ---------------------------------------------------------------------------
 
-interface AABB { minX: number; maxX: number; minZ: number; maxZ: number; }
+const raycaster = new THREE.Raycaster();
+let solidMeshes: THREE.Mesh[] = [];
 
-let collisionAABBs: AABB[] = [];
+const COLLIDE_HEIGHTS = [0.25, 0.9, 1.5];
+const SAFETY_MARGIN = 0.02;
 
-function buildCollision(room: RoomTemplate3D): AABB[] {
-  const W = room.width * CELL;
-  const H = room.height * CELL;
-  const T = WALL_THICKNESS;
-  const aabbs: AABB[] = [];
+function isSolid(wrap: THREE.Object3D): boolean {
+  const k = wrap.userData.kind;
+  return k === 'module' || k === 'wall';
+}
 
-  // Outer perimeter — always solid in Phase 9 since there's nowhere to
-  // teleport to anyway. Phase 10 will cut openings at doorways.
-  aabbs.push({ minX: -T, maxX: 0, minZ: -T, maxZ: H + T });    // West
-  aabbs.push({ minX: W, maxX: W + T, minZ: -T, maxZ: H + T }); // East
-  aabbs.push({ minX: -T, maxX: W + T, minZ: -T, maxZ: 0 });    // North
-  aabbs.push({ minX: -T, maxX: W + T, minZ: H, maxZ: H + T }); // South
-
-  // Per-cell wall placements.
-  for (let y = 0; y < room.height; y++) {
-    for (let x = 0; x < room.width; x++) {
-      for (const p of room.cells[y]![x]!) {
-        const e = getEntry(p.entryId);
-        if (!e || e.kind !== 'wall') continue;
-        const x0 = x * CELL, x1 = (x + 1) * CELL;
-        const z0 = y * CELL, z1 = (y + 1) * CELL;
-        switch (p.rotation) {
-          case 0: aabbs.push({ minX: x0, maxX: x1, minZ: z0 - T / 2, maxZ: z0 + T / 2 }); break;
-          case 1: aabbs.push({ minX: x1 - T / 2, maxX: x1 + T / 2, minZ: z0, maxZ: z1 }); break;
-          case 2: aabbs.push({ minX: x0, maxX: x1, minZ: z1 - T / 2, maxZ: z1 + T / 2 }); break;
-          case 3: aabbs.push({ minX: x0 - T / 2, maxX: x0 + T / 2, minZ: z0, maxZ: z1 }); break;
-        }
+function collectSolids(): void {
+  solidMeshes = [];
+  for (const wrap of worldGroup.children) {
+    if (!isSolid(wrap)) continue;
+    wrap.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      if (mesh.userData.placeholder === true) return;
+      const g = mesh.geometry as THREE.BufferGeometry & { boundsTree?: unknown };
+      if (g && !g.boundsTree) {
+        try { g.computeBoundsTree(); } catch { /* non-indexed or empty: skip */ }
       }
+      solidMeshes.push(mesh);
+    });
+  }
+  // Refresh the debug schematic so the cyan AABB outlines match what the
+  // collision system actually tests against.
+  if (currentRoom) buildDebugOverlay(currentRoom);
+}
+
+const _rayOrigin = new THREE.Vector3();
+const _rayDir = new THREE.Vector3();
+
+function canMoveAxis(fromX: number, fromZ: number, dx: number, dz: number): boolean {
+  if (dx === 0 && dz === 0) return true;
+  if (solidMeshes.length === 0) return true;
+  const len = Math.hypot(dx, dz);
+  const dirX = dx / len, dirZ = dz / len;
+  // Perpendicular in XZ plane (rotates 90° CCW).
+  const perpX = -dirZ, perpZ = dirX;
+  _rayDir.set(dirX, 0, dirZ);
+  const reach = len + PLAYER_RADIUS + SAFETY_MARGIN;
+  for (const off of [-1, 0, 1]) {
+    const ox = fromX + perpX * PLAYER_RADIUS * off;
+    const oz = fromZ + perpZ * PLAYER_RADIUS * off;
+    for (const h of COLLIDE_HEIGHTS) {
+      _rayOrigin.set(ox, h, oz);
+      raycaster.set(_rayOrigin, _rayDir);
+      raycaster.far = reach;
+      const hits = raycaster.intersectObjects(solidMeshes, false);
+      if (hits.length > 0 && hits[0]!.distance < len + PLAYER_RADIUS) return false;
     }
   }
-  return aabbs;
+  return true;
 }
 
-function circleHitsAABB(cx: number, cz: number, r: number, b: AABB): boolean {
-  const qx = Math.max(b.minX, Math.min(cx, b.maxX));
-  const qz = Math.max(b.minZ, Math.min(cz, b.maxZ));
-  const dx = cx - qx;
-  const dz = cz - qz;
-  return dx * dx + dz * dz < r * r;
-}
-
-function anyHit(cx: number, cz: number, r: number): boolean {
-  for (const b of collisionAABBs) if (circleHitsAABB(cx, cz, r, b)) return true;
-  return false;
+function isPositionClear(x: number, z: number): boolean {
+  if (solidMeshes.length === 0) return true;
+  _rayDir.set(1, 0, 0);
+  for (let i = 0; i < 4; i++) {
+    const angle = (i * Math.PI) / 2;
+    _rayDir.set(Math.cos(angle), 0, Math.sin(angle));
+    _rayOrigin.set(x, COLLIDE_HEIGHTS[1]!, z);
+    raycaster.set(_rayOrigin, _rayDir);
+    raycaster.far = PLAYER_RADIUS + SAFETY_MARGIN;
+    const hits = raycaster.intersectObjects(solidMeshes, false);
+    if (hits.length > 0) return false;
+  }
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -204,6 +286,7 @@ document.addEventListener('keydown', (ev) => {
     ev.preventDefault();
     usingDebugCam = !usingDebugCam;
     debugGroup.visible = usingDebugCam;
+    worldGroup.visible = !usingDebugCam;
     refreshStatus();
     return;
   }
@@ -258,16 +341,16 @@ function updateMovement(dt: number): void {
   const fx = -sin, fz = -cos;
   const rx = cos,  rz = -sin;
 
-  let dx = (fx * mz + rx * mx) * step;
-  let dz = (fz * mz + rz * mx) * step;
+  const dx = (fx * mz + rx * mx) * step;
+  const dz = (fz * mz + rz * mx) * step;
 
-  // Per-axis slide: try X first, then Z, reverting whichever would
-  // intersect a wall. This lets the player skim a wall instead of getting
-  // pinned when moving diagonally into it.
-  if (!anyHit(player.position.x + dx, player.position.z, PLAYER_RADIUS)) {
+  // Per-axis slide: try X first, then Z. Each axis is its own swept-ray
+  // test against the mesh BVH, so refusing one axis still allows the
+  // other — the player skims along a wall instead of getting pinned.
+  if (canMoveAxis(player.position.x, player.position.z, dx, 0)) {
     player.position.x += dx;
   }
-  if (!anyHit(player.position.x, player.position.z + dz, PLAYER_RADIUS)) {
+  if (canMoveAxis(player.position.x, player.position.z, 0, dz)) {
     player.position.z += dz;
   }
 }
@@ -285,8 +368,12 @@ function syncCamera(): void {
 const assets = new AssetCache({
   onAssetLoaded: () => {
     // A GLB / variant texture finished loading. Rebuild so placeholders are
-    // replaced by the real mesh. Cheap because subsequent loads are cached.
-    if (currentRoom) buildRoomScene(currentRoom);
+    // replaced by the real mesh, then recompute the collision set so the
+    // newly-loaded module geometry blocks the player.
+    if (currentRoom) {
+      buildRoomScene(currentRoom);
+      collectSolids();
+    }
   },
 });
 
@@ -335,34 +422,83 @@ function buildRoomScene(room: RoomTemplate3D): void {
     placeDeco(obj, d);
     worldGroup.add(obj);
   }
-
-  buildDebugOverlay(room);
+  // The debug overlay needs the populated solidMeshes list; collectSolids()
+  // calls buildDebugOverlay itself after computing BVHs.
 }
 
 function buildDebugOverlay(room: RoomTemplate3D): void {
+  // Tear down everything except the player marker (which lives here too).
+  for (let i = debugGroup.children.length - 1; i >= 0; i--) {
+    const c = debugGroup.children[i]!;
+    if (c === playerMarker) continue;
+    debugGroup.remove(c);
+  }
+
   const W = room.width * CELL;
   const H = room.height * CELL;
 
-  // Outer perimeter outline (red).
-  const outerGeom = new THREE.BoxGeometry(W + 0.4, 0.05, H + 0.4);
-  const outerEdges = new THREE.EdgesGeometry(outerGeom);
-  const outer = new THREE.LineSegments(outerEdges, new THREE.LineBasicMaterial({ color: 0xd96b6b }));
-  outer.position.set(W / 2, EYE_HEIGHT + 6, H / 2);
-  debugGroup.add(outer);
-  outerGeom.dispose();
+  // Floor fill so the schematic isn't black-on-black.
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(W, H),
+    new THREE.MeshBasicMaterial({ color: 0x1f232b }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(W / 2, 0, H / 2);
+  debugGroup.add(floor);
 
-  // Wall AABBs (cyan).
-  for (const b of collisionAABBs) {
-    const dx = b.maxX - b.minX;
-    const dz = b.maxZ - b.minZ;
-    const g = new THREE.BoxGeometry(dx, 0.05, dz);
-    const lines = new THREE.LineSegments(
-      new THREE.EdgesGeometry(g),
-      new THREE.LineBasicMaterial({ color: 0x6ea8ff }),
+  // Cell grid (subtle).
+  const grid = new THREE.GridHelper(Math.max(W, H), Math.max(room.width, room.height), 0x2c313b, 0x2c313b);
+  grid.position.set(W / 2, 0.01, H / 2);
+  debugGroup.add(grid);
+
+  // Outer room boundary (white).
+  const outerShape = new THREE.Shape();
+  outerShape.moveTo(0, 0);
+  outerShape.lineTo(W, 0);
+  outerShape.lineTo(W, H);
+  outerShape.lineTo(0, H);
+  outerShape.lineTo(0, 0);
+  const outerPts = outerShape.getPoints();
+  const outerGeom = new THREE.BufferGeometry().setFromPoints(
+    outerPts.map((p) => new THREE.Vector3(p.x, 0.02, p.y)),
+  );
+  debugGroup.add(new THREE.LineLoop(outerGeom, new THREE.LineBasicMaterial({ color: 0xe6e6e6 })));
+
+  // Doorways (accent blue) — drawn as gaps over the perimeter line so
+  // the player can see where the entries are.
+  const doorMat = new THREE.MeshBasicMaterial({ color: 0x6ea8ff });
+  for (const d of room.doorways) {
+    let x0 = 0, x1 = 0, z0 = 0, z1 = 0;
+    if (d.side === 'N') { x0 = d.position * CELL; x1 = x0 + d.width * CELL; z0 = -0.2; z1 = 0.2; }
+    else if (d.side === 'S') { x0 = d.position * CELL; x1 = x0 + d.width * CELL; z0 = H - 0.2; z1 = H + 0.2; }
+    else if (d.side === 'W') { z0 = d.position * CELL; z1 = z0 + d.width * CELL; x0 = -0.2; x1 = 0.2; }
+    else { z0 = d.position * CELL; z1 = z0 + d.width * CELL; x0 = W - 0.2; x1 = W + 0.2; }
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(x1 - x0, z1 - z0),
+      doorMat,
     );
-    lines.position.set((b.minX + b.maxX) / 2, EYE_HEIGHT + 6, (b.minZ + b.maxZ) / 2);
-    debugGroup.add(lines);
-    g.dispose();
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set((x0 + x1) / 2, 0.03, (z0 + z1) / 2);
+    debugGroup.add(mesh);
+  }
+
+  // Solid mesh outlines (cyan) — flatten the 3D bounding box of every
+  // collision mesh into a 2D rectangle at floor level. Gives a clean
+  // top-down "floor plan" view of where the player will bump into things.
+  const solidMat = new THREE.LineBasicMaterial({ color: 0x6ea8ff });
+  const bbox = new THREE.Box3();
+  for (const mesh of solidMeshes) {
+    bbox.setFromObject(mesh);
+    if (bbox.isEmpty()) continue;
+    const x0 = bbox.min.x, x1 = bbox.max.x;
+    const z0 = bbox.min.z, z1 = bbox.max.z;
+    const pts = [
+      new THREE.Vector3(x0, 0.04, z0),
+      new THREE.Vector3(x1, 0.04, z0),
+      new THREE.Vector3(x1, 0.04, z1),
+      new THREE.Vector3(x0, 0.04, z1),
+    ];
+    debugGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), solidMat));
   }
 }
 
@@ -402,7 +538,7 @@ function findSpawn(room: RoomTemplate3D): THREE.Vector3 {
     if (tx < 0 || tx >= room.width || ty < 0 || ty >= room.height) continue;
     const wx = tx * CELL + CELL / 2;
     const wz = ty * CELL + CELL / 2;
-    if (!anyHit(wx, wz, PLAYER_RADIUS)) return new THREE.Vector3(wx, 0, wz);
+    if (isPositionClear(wx, wz)) return new THREE.Vector3(wx, 0, wz);
   }
   // Fallback: room centre.
   return new THREE.Vector3((room.width * CELL) / 2, 0, (room.height * CELL) / 2);
@@ -413,8 +549,8 @@ async function openRoom(id: string): Promise<void> {
   try {
     const room = await loadRoom3D(id);
     currentRoom = room;
-    collisionAABBs = buildCollision(room);
     buildRoomScene(room);
+    collectSolids();
     const spawn = findSpawn(room);
     player.position.copy(spawn);
     player.yaw = 0;
@@ -463,6 +599,7 @@ function tick(now: number): void {
   updateMovement(dt);
   syncCamera();
   syncRobot();
+  if (usingDebugCam) syncPlayerMarker();
 
   renderer.render(scene, usingDebugCam ? debugCam : fpsCam);
   requestAnimationFrame(tick);

@@ -133,8 +133,14 @@ export class AssetCache {
   // the shared cached material — without this, tex 1/2 placements would
   // leak the variant texture into every later tex 0 placement of the same
   // GLB.
+  //
+  // The wrap and any placeholder mesh are tagged with userData so a
+  // downstream consumer (e.g. the runtime renderer's collision system) can
+  // filter by kind without re-resolving the entryId.
   instantiateEntry(entry: ManifestEntry): THREE.Group {
     const wrap = new THREE.Group();
+    wrap.userData.kind = entry.kind;
+    wrap.userData.entryId = entry.id;
     const cached = this.glbCache.get(entry.file);
     if (cached) {
       const clone = cached.clone(true);
@@ -152,6 +158,7 @@ export class AssetCache {
         new THREE.MeshStandardMaterial({ color: PLACEHOLDER_COLOR, opacity: 0.6, transparent: true }),
       );
       placeholder.position.y = size[1] / 2 + entry.bboxMin[1];
+      placeholder.userData.placeholder = true;
       wrap.add(placeholder);
       void this.loadGLB(entry.file);
     }
