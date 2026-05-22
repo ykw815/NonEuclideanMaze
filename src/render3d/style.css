@@ -55,7 +55,8 @@ html, body {
   align-items: center;
   gap: 8px;
 }
-#room-picker select {
+#room-picker select,
+#room-picker input {
   background: #1f232b;
   border: 1px solid #2c313b;
   color: var(--text);
@@ -64,6 +65,18 @@ html, body {
   font: inherit;
   font-size: 12px;
 }
+#room-picker input[type="number"] { width: 50px; }
+#room-picker button {
+  background: #1f232b;
+  border: 1px solid #2c313b;
+  color: var(--text);
+  border-radius: 3px;
+  padding: 3px 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+#room-picker button:hover { background: #2a2f38; }
 
 #overlay-lock {
   position: fixed;

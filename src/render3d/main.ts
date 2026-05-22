@@ -25,6 +25,19 @@ import {
 import { getEntry } from '../core3d/manifest';
 import { loadRoom3D, loadRoom3DList } from '../core3d/room3dLoader';
 import type { RoomTemplate3D } from '../core3d/roomTemplate3d';
+import {
+  generateMaze3D,
+  mulberry32,
+  type GenerateResult3D,
+} from '../core3d/generator3d';
+import {
+  doorwayOnRoom3D,
+  openDoorwaysFor3D,
+  partnerOf3D,
+  roomById3D,
+  type Maze3D,
+} from '../core3d/mazeGraph3d';
+import type { DoorSide, DoorwayDef } from '../core/doorway';
 
 // Plug three-mesh-bvh into three.js. Mesh.raycast becomes BVH-accelerated;
 // BufferGeometry gets computeBoundsTree()/disposeBoundsTree() so we can
@@ -61,7 +74,8 @@ const LAYER_PLAYER = 1;
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const $canvas = $<HTMLCanvasElement>('canvas');
 const $status = $<HTMLSpanElement>('status');
-const $roomSelect = $<HTMLSelectElement>('room-select');
+const $mazeN = $<HTMLInputElement>('maze-n');
+const $btnRegen = $<HTMLButtonElement>('btn-regen');
 const $overlayLock = $<HTMLDivElement>('overlay-lock');
 
 // ---------------------------------------------------------------------------
@@ -378,6 +392,41 @@ const assets = new AssetCache({
 });
 
 let currentRoom: RoomTemplate3D | null = null;
+let maze: Maze3D | null = null;
+let currentRoomId = 0;
+let templatePool: RoomTemplate3D[] = [];
+let lastSeed = 0;
+
+// Mapping from a doorway side to the direction the player is looking when
+// they cross it (camera yaw, in radians). Yaw 0 = camera looks at -Z. With
+// THREE's YXZ rotation order, rotating yaw by θ makes the look vector
+// (-sin θ, 0, -cos θ).
+//
+// OUTWARD = direction the player faces while walking *out* of a doorway on
+// that side. INWARD = direction the player faces while walking *into* the
+// room through a doorway on that side. They differ by π for the same side.
+const OUTWARD_YAW: Record<DoorSide, number> = {
+  N: 0,                 // out of N doorway → moving -Z
+  S: Math.PI,           // out of S doorway → moving +Z
+  E: -Math.PI / 2,      // out of E doorway → moving +X
+  W: Math.PI / 2,       // out of W doorway → moving -X
+};
+const INWARD_YAW: Record<DoorSide, number> = {
+  N: Math.PI,
+  S: 0,
+  E: Math.PI / 2,
+  W: -Math.PI / 2,
+};
+
+// Crossing tolerance — once the player's centre is this far past the
+// doorway plane (in meters) we count it as crossed. Small positive value
+// keeps us from flickering between rooms when the player presses against
+// the doorway frame.
+const DOORWAY_CROSS_EPS = 0.05;
+// How far into the partner room we re-spawn the player after teleport,
+// measured from the partner doorway plane (meters). Needs to be larger
+// than DOORWAY_CROSS_EPS or the player would teleport right back.
+const DOORWAY_REENTRY_OFFSET = 0.8;
 
 function buildRoomScene(room: RoomTemplate3D): void {
   // Tear down previous room.
@@ -544,34 +593,120 @@ function findSpawn(room: RoomTemplate3D): THREE.Vector3 {
   return new THREE.Vector3((room.width * CELL) / 2, 0, (room.height * CELL) / 2);
 }
 
-async function openRoom(id: string): Promise<void> {
-  $status.textContent = `loading ${id}…`;
-  try {
-    const room = await loadRoom3D(id);
-    currentRoom = room;
-    buildRoomScene(room);
-    collectSolids();
-    const spawn = findSpawn(room);
-    player.position.copy(spawn);
-    player.yaw = 0;
-    player.pitch = 0;
-    syncCamera();
-    frameDebugCam(room);
-    refreshStatus();
-    // Update the URL so reload preserves the choice without forcing a nav.
-    const url = new URL(window.location.href);
-    url.searchParams.set('room', id);
-    window.history.replaceState({}, '', url.toString());
-  } catch (err) {
-    $status.textContent = `load failed: ${(err as Error).message}`;
-  }
+// Swap the renderer to a different room instance in the maze. Rebuilds the
+// scene + collision set; does NOT touch player position or yaw — those are
+// handled by either the spawn logic (initial load) or the teleport math
+// (doorway crossing).
+function switchToRoom(roomId: number): void {
+  if (!maze) return;
+  const inst = roomById3D(maze, roomId);
+  if (!inst) return;
+  currentRoomId = roomId;
+  currentRoom = inst.template;
+  buildRoomScene(inst.template);
+  collectSolids();
+  frameDebugCam(inst.template);
+  refreshStatus();
 }
 
 function refreshStatus(): void {
   const r = currentRoom;
-  if (!r) return;
+  if (!r || !maze) return;
   const camLabel = usingDebugCam ? 'debug' : 'fps';
-  $status.textContent = `room: ${r.id} · ${r.width}×${r.height} ${r.kit} · cam: ${camLabel}`;
+  const conn = maze.connections.length;
+  const blocked = maze.blocked.length;
+  $status.textContent =
+    `maze: ${maze.rooms.length} rooms · ${conn} open · ${blocked} blocked · ` +
+    `here: ${r.id} (${r.width}×${r.height} ${r.kit}) · cam: ${camLabel} · seed: ${lastSeed}`;
+}
+
+// ---------------------------------------------------------------------------
+// Doorway crossing — detect when the player capsule centre has moved past
+// a doorway plane and is inside the doorway opening footprint, then
+// teleport them to the partner doorway in the partner room.
+//
+// Geometry recap: a doorway on side X of a room sits at a specific cell
+// position p with width w (always 1 in the authored rooms, but the data
+// model allows wider openings). The plane equations are:
+//
+//   side N → z = 0,            opening x ∈ [p·CELL, (p+w)·CELL]
+//   side S → z = height·CELL,  opening x ∈ [p·CELL, (p+w)·CELL]
+//   side W → x = 0,            opening z ∈ [p·CELL, (p+w)·CELL]
+//   side E → x = width·CELL,   opening z ∈ [p·CELL, (p+w)·CELL]
+//
+// We use the player's "fraction along the opening" to position them at
+// the partner doorway. Camera yaw is rotated by (INWARD[partner] −
+// OUTWARD[exit]) so the player keeps moving "forward" relative to the
+// door planes (otherwise they'd often emerge facing back the way they
+// came and immediately teleport again).
+// ---------------------------------------------------------------------------
+
+interface CrossingInfo {
+  doorway: DoorwayDef;
+  fraction: number; // 0..1 along the doorway opening
+}
+
+function detectCrossing(): CrossingInfo | null {
+  if (!maze || !currentRoom) return null;
+  const W = currentRoom.width;
+  const H = currentRoom.height;
+  const px = player.position.x;
+  const pz = player.position.z;
+
+  for (const d of openDoorwaysFor3D(maze, currentRoomId)) {
+    const op0 = d.position * CELL;
+    const op1 = (d.position + d.width) * CELL;
+    if (d.side === 'N' && pz < -DOORWAY_CROSS_EPS && px >= op0 && px < op1) {
+      return { doorway: d, fraction: (px - op0) / (op1 - op0) };
+    }
+    if (d.side === 'S' && pz > H * CELL + DOORWAY_CROSS_EPS && px >= op0 && px < op1) {
+      return { doorway: d, fraction: (px - op0) / (op1 - op0) };
+    }
+    if (d.side === 'W' && px < -DOORWAY_CROSS_EPS && pz >= op0 && pz < op1) {
+      return { doorway: d, fraction: (pz - op0) / (op1 - op0) };
+    }
+    if (d.side === 'E' && px > W * CELL + DOORWAY_CROSS_EPS && pz >= op0 && pz < op1) {
+      return { doorway: d, fraction: (pz - op0) / (op1 - op0) };
+    }
+  }
+  return null;
+}
+
+function teleportThrough(exitDoor: DoorwayDef, fraction: number): void {
+  if (!maze) return;
+  const partner = partnerOf3D(maze, currentRoomId, exitDoor.id);
+  if (!partner) return;
+  const partnerInst = roomById3D(maze, partner.roomId);
+  if (!partnerInst) return;
+  const partnerDoor = doorwayOnRoom3D(partnerInst, partner.doorwayId);
+  if (!partnerDoor) return;
+
+  // Swap room first so collision queries inside the rest of this function
+  // would use the partner — though we don't need any until the next frame.
+  switchToRoom(partner.roomId);
+
+  const newW = partnerInst.template.width * CELL;
+  const newH = partnerInst.template.height * CELL;
+  const op0 = partnerDoor.position * CELL;
+  const op1 = (partnerDoor.position + partnerDoor.width) * CELL;
+  const along = op0 + fraction * (op1 - op0);
+  const eps = DOORWAY_REENTRY_OFFSET;
+
+  let nx = 0, nz = 0;
+  switch (partnerDoor.side) {
+    case 'N': nx = along; nz = eps;            break;
+    case 'S': nx = along; nz = newH - eps;     break;
+    case 'W': nx = eps;            nz = along; break;
+    case 'E': nx = newW - eps;     nz = along; break;
+  }
+  player.position.set(nx, 0, nz);
+
+  // Rotate yaw so the player keeps moving away from the doorway they just
+  // entered through. Without this they'd usually face back through the
+  // door and immediately re-trigger crossing.
+  const dYaw = INWARD_YAW[partnerDoor.side] - OUTWARD_YAW[exitDoor.side];
+  player.yaw += dYaw;
+  syncCamera();
 }
 
 // ---------------------------------------------------------------------------
@@ -597,6 +732,14 @@ function tick(now: number): void {
   lastTime = now;
 
   updateMovement(dt);
+
+  // Check for doorway crossing AFTER movement: if the player's new centre
+  // is past a doorway plane within the opening, swap rooms and translate
+  // them to the partner doorway. Only one crossing per frame is possible
+  // at our speeds.
+  const cross = detectCrossing();
+  if (cross) teleportThrough(cross.doorway, cross.fraction);
+
   syncCamera();
   syncRobot();
   if (usingDebugCam) syncPlayerMarker();
@@ -608,6 +751,50 @@ function tick(now: number): void {
 // ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
+
+// Generate a fresh maze from the loaded template pool. Picks a spawn room
+// (the maze's startRoomId), places the player at the room's centre or the
+// first walkable cell out from there, and updates the URL so the seed is
+// shareable.
+function regenerate(seed: number, roomCount: number): GenerateResult3D | null {
+  if (templatePool.length === 0) return null;
+  const rng = mulberry32(seed);
+  const result = generateMaze3D({
+    pool: templatePool,
+    roomCount,
+    rng,
+  });
+  maze = result.maze;
+  lastSeed = seed;
+
+  switchToRoom(maze.startRoomId);
+  if (currentRoom) {
+    const spawn = findSpawn(currentRoom);
+    player.position.copy(spawn);
+    player.yaw = 0;
+    player.pitch = 0;
+    syncCamera();
+  }
+
+  const url = new URL(window.location.href);
+  url.searchParams.set('n', String(roomCount));
+  url.searchParams.set('seed', String(seed));
+  window.history.replaceState({}, '', url.toString());
+
+  if (!result.connected) {
+    console.warn('[render3d] maze not fully connected after retries', result);
+  }
+  console.info('[render3d] maze generated', {
+    rooms: result.maze.rooms.length,
+    connections: result.maze.connections.length,
+    blocked: result.maze.blocked.length,
+    attempts: result.attempts,
+    swaps: result.twoOptSwaps,
+    seed,
+  });
+  refreshStatus();
+  return result;
+}
 
 async function boot(): Promise<void> {
   resize();
@@ -625,21 +812,28 @@ async function boot(): Promise<void> {
     return;
   }
 
-  $roomSelect.innerHTML = '';
-  for (const id of ids) {
-    const opt = document.createElement('option');
-    opt.value = id;
-    opt.textContent = id;
-    $roomSelect.appendChild(opt);
+  $status.textContent = `loading ${ids.length} room templates…`;
+  try {
+    templatePool = await Promise.all(ids.map((id) => loadRoom3D(id)));
+  } catch (err) {
+    $status.textContent = `couldn't load rooms: ${(err as Error).message}`;
+    return;
   }
-  $roomSelect.onchange = () => void openRoom($roomSelect.value);
 
   const url = new URL(window.location.href);
-  const wanted = url.searchParams.get('room');
-  const initial = wanted && ids.includes(wanted) ? wanted : ids[0]!;
-  $roomSelect.value = initial;
+  const nFromUrl = parseInt(url.searchParams.get('n') ?? '', 10);
+  const seedFromUrl = parseInt(url.searchParams.get('seed') ?? '', 10);
+  const defaultCount = Math.min(12, ids.length);
+  const initialN = Number.isFinite(nFromUrl) && nFromUrl > 0 ? nFromUrl : defaultCount;
+  const initialSeed = Number.isFinite(seedFromUrl) ? seedFromUrl : Math.floor(Math.random() * 0xffffffff);
 
-  await openRoom(initial);
+  $mazeN.value = String(initialN);
+  $btnRegen.onclick = () => {
+    const n = Math.max(1, parseInt($mazeN.value, 10) || defaultCount);
+    regenerate(Math.floor(Math.random() * 0xffffffff), n);
+  };
+
+  regenerate(initialSeed, initialN);
   requestAnimationFrame(tick);
 }
 
