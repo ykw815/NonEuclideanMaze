@@ -41,7 +41,8 @@ and decide whether to include it in a larger game, and if so, which view.
 | 8     | ✅ done      | 26 rooms authored under `rooms3d/` (mix of dungeon + space kits) |
 | 9     | ✅ done      | 3D renderer baseline: single room, FPS pointer-lock controls, BVH mesh collision, robot model, Ctrl+Shift+D debug top-down |
 | 10    | ✅ done      | 3D maze generator (no NESW typing) + doorway-plane teleport with yaw rotation |
-| 11–12 | ⬜ not started | Portal rendering across rooms, Discord-demo polish      |
+| 11    | ✅ done      | Portal rendering: prebuilt per-room groups, depth-bounded BFS with LOS chain pruning, multi-pass render with global clip planes per pass, portal-continuity teleport (inverse transform), self-in-loop via layer toggle |
+| 12    | ⬜ not started | Discord-demo polish: lighting, regenerate UX, intro, README |
 
 What exists today:
 

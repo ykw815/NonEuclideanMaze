@@ -15,14 +15,7 @@ import {
   disposeBoundsTree,
 } from 'three-mesh-bvh';
 
-import {
-  AssetCache,
-  CELL,
-  placeDeco,
-  placeModule,
-  placeWall,
-} from '../core3d/scene3d';
-import { getEntry } from '../core3d/manifest';
+import { AssetCache, CELL } from '../core3d/scene3d';
 import { loadRoom3D, loadRoom3DList } from '../core3d/room3dLoader';
 import type { RoomTemplate3D } from '../core3d/roomTemplate3d';
 import {
@@ -37,7 +30,9 @@ import {
   roomById3D,
   type Maze3D,
 } from '../core3d/mazeGraph3d';
-import type { DoorSide, DoorwayDef } from '../core/doorway';
+import type { DoorwayDef } from '../core/doorway';
+import { PortalScene } from './portalScene';
+import { portalLocalTransform } from './portalGeom';
 
 // Plug three-mesh-bvh into three.js. Mesh.raycast becomes BVH-accelerated;
 // BufferGeometry gets computeBoundsTree()/disposeBoundsTree() so we can
@@ -64,8 +59,19 @@ const FAR = 500;
 const ROBOT_URL = '/Butter Robot.glb';
 
 // Visibility layers — main camera ignores layer 1 (player model), debug
-// camera sees it. Phase 11 will use this for self-in-loop rendering.
+// camera sees it. Self-in-loop passes temporarily enable layer 1 on the
+// FPS camera so the robot model appears inside a portal that loops back
+// to the player's own room.
 const LAYER_PLAYER = 1;
+
+// Portal recursion bound. Depth N means the player sees through up to N
+// chained doorways. 4 is plenty for a sense of "this maze is weird"
+// without spending too many render passes per frame.
+const MAX_PORTAL_DEPTH = 4;
+// Per-axis subdivisions when sampling a candidate doorway for LOS
+// pruning. 3 = 9 samples (3×3 grid) — generous enough that thin slivers
+// of visibility still trigger recursion.
+const LOS_SAMPLE_N = 3;
 
 // ---------------------------------------------------------------------------
 // DOM
@@ -86,6 +92,10 @@ const renderer = new THREE.WebGLRenderer({ canvas: $canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setClearColor(0x0c0d11);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+// Portal rendering uses material.clippingPlanes (set globally via
+// renderer.clippingPlanes per pass) to restrict each remote room to the
+// doorway frustum it's visible through.
+renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x0c0d11, 30, 80);
@@ -186,21 +196,27 @@ function isSolid(wrap: THREE.Object3D): boolean {
 
 function collectSolids(): void {
   solidMeshes = [];
-  for (const wrap of worldGroup.children) {
-    if (!isSolid(wrap)) continue;
-    wrap.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      if (mesh.userData.placeholder === true) return;
-      const g = mesh.geometry as THREE.BufferGeometry & { boundsTree?: unknown };
-      if (g && !g.boundsTree) {
-        try { g.computeBoundsTree(); } catch { /* non-indexed or empty: skip */ }
-      }
-      solidMeshes.push(mesh);
-    });
-  }
-  // Refresh the debug schematic so the cyan AABB outlines match what the
-  // collision system actually tests against.
+  // Collision only cares about the player's CURRENT room. Other rooms'
+  // groups also live in worldGroup (for portal rendering), but their
+  // matrices are scratched per pass and they shouldn't influence
+  // collision against the player.
+  const room = portalScene.getRoomGroup(currentRoomId);
+  if (!room) return;
+  room.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (mesh.userData.placeholder === true) return;
+    // Walk up to find the placement wrap and check its kind.
+    let p: THREE.Object3D | null = obj.parent;
+    while (p && p !== room && p.userData.kind === undefined) p = p.parent;
+    if (!p || p === room) return;
+    if (p.userData.kind !== 'module' && p.userData.kind !== 'wall') return;
+    const g = mesh.geometry as THREE.BufferGeometry & { boundsTree?: unknown };
+    if (g && !g.boundsTree) {
+      try { g.computeBoundsTree(); } catch { /* non-indexed or empty: skip */ }
+    }
+    solidMeshes.push(mesh);
+  });
   if (currentRoom) buildDebugOverlay(currentRoom);
 }
 
@@ -381,15 +397,21 @@ function syncCamera(): void {
 
 const assets = new AssetCache({
   onAssetLoaded: () => {
-    // A GLB / variant texture finished loading. Rebuild so placeholders are
-    // replaced by the real mesh, then recompute the collision set so the
-    // newly-loaded module geometry blocks the player.
-    if (currentRoom) {
-      buildRoomScene(currentRoom);
+    // A GLB / variant texture finished loading. Rebuild every room group
+    // so placeholders are replaced by the real mesh, then recompute the
+    // collision set against the now-loaded module geometry.
+    if (maze) {
+      portalScene.rebuild(maze);
       collectSolids();
+      if (currentRoom) buildDebugOverlay(currentRoom);
     }
   },
 });
+
+// PortalScene owns one prebuilt THREE.Group per maze room. It's added to
+// the existing worldGroup so the FPS render loop can address all groups
+// at once. Built on every maze regen.
+const portalScene = new PortalScene(worldGroup, assets);
 
 let currentRoom: RoomTemplate3D | null = null;
 let maze: Maze3D | null = null;
@@ -397,83 +419,15 @@ let currentRoomId = 0;
 let templatePool: RoomTemplate3D[] = [];
 let lastSeed = 0;
 
-// Mapping from a doorway side to the direction the player is looking when
-// they cross it (camera yaw, in radians). Yaw 0 = camera looks at -Z. With
-// THREE's YXZ rotation order, rotating yaw by θ makes the look vector
-// (-sin θ, 0, -cos θ).
-//
-// OUTWARD = direction the player faces while walking *out* of a doorway on
-// that side. INWARD = direction the player faces while walking *into* the
-// room through a doorway on that side. They differ by π for the same side.
-const OUTWARD_YAW: Record<DoorSide, number> = {
-  N: 0,                 // out of N doorway → moving -Z
-  S: Math.PI,           // out of S doorway → moving +Z
-  E: -Math.PI / 2,      // out of E doorway → moving +X
-  W: Math.PI / 2,       // out of W doorway → moving -X
-};
-const INWARD_YAW: Record<DoorSide, number> = {
-  N: Math.PI,
-  S: 0,
-  E: Math.PI / 2,
-  W: -Math.PI / 2,
-};
-
 // Crossing tolerance — once the player's centre is this far past the
 // doorway plane (in meters) we count it as crossed. Small positive value
 // keeps us from flickering between rooms when the player presses against
-// the doorway frame.
+// the doorway frame. Teleport math (portal-continuity) handles where the
+// player lands; no separate reentry offset needed.
 const DOORWAY_CROSS_EPS = 0.05;
-// How far into the partner room we re-spawn the player after teleport,
-// measured from the partner doorway plane (meters). Needs to be larger
-// than DOORWAY_CROSS_EPS or the player would teleport right back.
-const DOORWAY_REENTRY_OFFSET = 0.8;
 
-function buildRoomScene(room: RoomTemplate3D): void {
-  // Tear down previous room.
-  while (worldGroup.children.length > 0) {
-    const c = worldGroup.children[0]!;
-    worldGroup.remove(c);
-  }
-  while (debugGroup.children.length > 0) {
-    const c = debugGroup.children[0]!;
-    debugGroup.remove(c);
-  }
-
-  // Floor backdrop in case modules don't fully cover.
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(room.width * CELL, room.height * CELL),
-    new THREE.MeshStandardMaterial({ color: 0x2c2f38, roughness: 1 }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set((room.width * CELL) / 2, -0.01, (room.height * CELL) / 2);
-  worldGroup.add(floor);
-
-  for (let y = 0; y < room.height; y++) {
-    for (let x = 0; x < room.width; x++) {
-      for (const p of room.cells[y]![x]!) {
-        const e = getEntry(p.entryId);
-        if (!e) continue;
-        const obj = assets.instantiateEntry(e);
-        if (e.kind === 'module') placeModule(obj, x, y, p, e);
-        else if (e.kind === 'wall') placeWall(obj, x, y, p);
-        if (p.tex !== 0 && (room.kit === 'dungeon' || room.kit === 'space')) {
-          assets.applyTextureVariant(obj, room.kit, p.tex);
-        }
-        worldGroup.add(obj);
-      }
-    }
-  }
-
-  for (const d of room.decos) {
-    const e = getEntry(d.entryId);
-    if (!e) continue;
-    const obj = assets.instantiateEntry(e);
-    placeDeco(obj, d);
-    worldGroup.add(obj);
-  }
-  // The debug overlay needs the populated solidMeshes list; collectSolids()
-  // calls buildDebugOverlay itself after computing BVHs.
-}
+// (Room geometry build moved into PortalScene.rebuild — every maze room
+// gets a prebuilt group that's positioned + masked per-frame for portals.)
 
 function buildDebugOverlay(room: RoomTemplate3D): void {
   // Tear down everything except the player marker (which lives here too).
@@ -597,13 +551,16 @@ function findSpawn(room: RoomTemplate3D): THREE.Vector3 {
 // scene + collision set; does NOT touch player position or yaw — those are
 // handled by either the spawn logic (initial load) or the teleport math
 // (doorway crossing).
+// Mark a different room as the player's "current" room. Doesn't rebuild
+// any geometry — all room groups are already built; portalScene picks
+// which to show each frame. This just updates collision (now points at
+// the new room's mesh BVHs) and the debug overlay.
 function switchToRoom(roomId: number): void {
   if (!maze) return;
   const inst = roomById3D(maze, roomId);
   if (!inst) return;
   currentRoomId = roomId;
   currentRoom = inst.template;
-  buildRoomScene(inst.template);
   collectSolids();
   frameDebugCam(inst.template);
   refreshStatus();
@@ -672,7 +629,7 @@ function detectCrossing(): CrossingInfo | null {
   return null;
 }
 
-function teleportThrough(exitDoor: DoorwayDef, fraction: number): void {
+function teleportThrough(exitDoor: DoorwayDef, _fraction: number): void {
   if (!maze) return;
   const partner = partnerOf3D(maze, currentRoomId, exitDoor.id);
   if (!partner) return;
@@ -680,34 +637,34 @@ function teleportThrough(exitDoor: DoorwayDef, fraction: number): void {
   if (!partnerInst) return;
   const partnerDoor = doorwayOnRoom3D(partnerInst, partner.doorwayId);
   if (!partnerDoor) return;
+  const currentInst = roomById3D(maze, currentRoomId);
+  if (!currentInst) return;
 
-  // Swap room first so collision queries inside the rest of this function
-  // would use the partner — though we don't need any until the next frame.
+  // Portal-continuity teleport. The portal-render placed the partner
+  // room in the player's current frame via T = portalLocalTransform(
+  // current, exit, partner, partnerDoor). Now that the player has
+  // crossed the doorway, we make `partner` the new current room (T
+  // becomes identity) and apply T_inverse to the player's world
+  // position + yaw. Result: the visible partner room stays in the
+  // same screen pixels across the swap, so the player sees no jump.
+  const T = portalLocalTransform(currentInst.template, exitDoor, partnerInst.template, partnerDoor);
+  const Tinv = new THREE.Matrix4().copy(T).invert();
+
+  player.position.applyMatrix4(Tinv);
+
+  // Yaw: T rotates the partner around Y by some θ. Inverse rotation is
+  // −θ. Apply to player.yaw so the camera's world look direction is
+  // preserved (just expressed in partner's local frame now).
+  _teleportRot.extractRotation(T);
+  _teleportEuler.setFromRotationMatrix(_teleportRot, 'YXZ');
+  player.yaw -= _teleportEuler.y;
+
   switchToRoom(partner.roomId);
-
-  const newW = partnerInst.template.width * CELL;
-  const newH = partnerInst.template.height * CELL;
-  const op0 = partnerDoor.position * CELL;
-  const op1 = (partnerDoor.position + partnerDoor.width) * CELL;
-  const along = op0 + fraction * (op1 - op0);
-  const eps = DOORWAY_REENTRY_OFFSET;
-
-  let nx = 0, nz = 0;
-  switch (partnerDoor.side) {
-    case 'N': nx = along; nz = eps;            break;
-    case 'S': nx = along; nz = newH - eps;     break;
-    case 'W': nx = eps;            nz = along; break;
-    case 'E': nx = newW - eps;     nz = along; break;
-  }
-  player.position.set(nx, 0, nz);
-
-  // Rotate yaw so the player keeps moving away from the doorway they just
-  // entered through. Without this they'd usually face back through the
-  // door and immediately re-trigger crossing.
-  const dYaw = INWARD_YAW[partnerDoor.side] - OUTWARD_YAW[exitDoor.side];
-  player.yaw += dYaw;
   syncCamera();
 }
+
+const _teleportRot = new THREE.Matrix4();
+const _teleportEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
 // ---------------------------------------------------------------------------
 // Resize + animation loop
@@ -727,6 +684,12 @@ function resize(): void {
 window.addEventListener('resize', resize);
 
 let lastTime = performance.now();
+
+// Pre-allocated scratch so the tick loop doesn't churn the GC.
+const _selfLoopPos = new THREE.Vector3();
+const _selfLoopRot = new THREE.Matrix4();
+const _selfLoopEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
 function tick(now: number): void {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
@@ -742,10 +705,88 @@ function tick(now: number): void {
 
   syncCamera();
   syncRobot();
-  if (usingDebugCam) syncPlayerMarker();
 
-  renderer.render(scene, usingDebugCam ? debugCam : fpsCam);
+  if (usingDebugCam) {
+    renderDebug();
+  } else {
+    renderFps();
+  }
+
   requestAnimationFrame(tick);
+}
+
+// FPS path: portal multi-pass. Each visible room is one render call with
+// the renderer's global clipping planes set to that room's portal
+// frustum. Deepest-first; the depth buffer naturally handles ordering
+// because closer geometry has nearer Z values regardless of pass order.
+//
+// Self-in-loop: when a remote pass targets the player's CURRENT room
+// (the maze loops back), we temporarily enable LAYER_PLAYER on the FPS
+// camera and re-pose the robot model at `transform · player.position`
+// so the player sees themselves through the chain.
+function renderFps(): void {
+  if (!maze) return;
+  debugGroup.visible = false;
+
+  const visible = portalScene.computeVisibleSet(fpsCam.position, currentRoomId, {
+    maxDepth: MAX_PORTAL_DEPTH,
+    losSampleN: LOS_SAMPLE_N,
+  });
+
+  // Stash robot state so each pass can override.
+  const savedRobotPos = robotModel ? robotModel.position.clone() : null;
+  const savedRobotYaw = robotModel ? robotModel.rotation.y : 0;
+  if (robotModel) robotModel.visible = false;
+  fpsCam.layers.disable(LAYER_PLAYER);
+
+  renderer.autoClear = false;
+  renderer.clear();
+
+  portalScene.render(renderer, scene, fpsCam, visible,
+    (vr) => {
+      if (vr.depth > 0 && vr.roomId === currentRoomId && robotModel) {
+        // Self-in-loop: position the player model at the transformed
+        // copy of the player's world position so they see themselves
+        // through the portal chain. Yaw composes too: the portal
+        // transform rotates the room around Y by some θ; the model's
+        // yaw should incorporate that on top of the player's own yaw.
+        _selfLoopPos.copy(player.position).applyMatrix4(vr.transform);
+        robotModel.position.copy(_selfLoopPos);
+        _selfLoopRot.extractRotation(vr.transform);
+        _selfLoopEuler.setFromRotationMatrix(_selfLoopRot, 'YXZ');
+        robotModel.rotation.y = player.yaw + _selfLoopEuler.y + Math.PI;
+        robotModel.visible = true;
+        fpsCam.layers.enable(LAYER_PLAYER);
+      }
+    },
+    (vr) => {
+      if (vr.depth > 0 && vr.roomId === currentRoomId && robotModel) {
+        robotModel.visible = false;
+        fpsCam.layers.disable(LAYER_PLAYER);
+      }
+    },
+  );
+
+  renderer.autoClear = true;
+  if (robotModel && savedRobotPos) {
+    robotModel.position.copy(savedRobotPos);
+    robotModel.rotation.y = savedRobotYaw;
+    robotModel.visible = true; // visible for debug cam; FPS cam still masks layer 1
+  }
+}
+
+// Debug path: single pass with the orthographic top-down camera, showing
+// the schematic overlay (built by buildDebugOverlay) and the player
+// marker, plus the robot model via the debug cam's layer-1 enable.
+function renderDebug(): void {
+  syncPlayerMarker();
+  // Hide every prebuilt room group so the schematic isn't competing with
+  // the dim wall-tops from above.
+  for (const g of worldGroup.children) g.visible = false;
+  debugGroup.visible = true;
+  renderer.clippingPlanes = [];
+  renderer.autoClear = true;
+  renderer.render(scene, debugCam);
 }
 
 // ---------------------------------------------------------------------------
@@ -767,6 +808,9 @@ function regenerate(seed: number, roomCount: number): GenerateResult3D | null {
   maze = result.maze;
   lastSeed = seed;
 
+  // Prebuild a group per maze room so the portal renderer can flip them
+  // visible/invisible per pass without re-loading GLBs each frame.
+  portalScene.rebuild(maze);
   switchToRoom(maze.startRoomId);
   if (currentRoom) {
     const spawn = findSpawn(currentRoom);
