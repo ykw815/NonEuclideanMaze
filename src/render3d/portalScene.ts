@@ -260,7 +260,13 @@ export class PortalScene {
     // Hide everything first.
     for (const g of this.roomGroups.values()) g.visible = false;
 
-    const sorted = [...visible].sort((a, b) => b.depth - a.depth);
+    // Only render REMOTE rooms here. The player's current room (depth 0)
+    // is handled by the caller as a guaranteed final pass — this way a
+    // visible-set edge case (LOS bug, race during teleport) can't ever
+    // produce a frame where the player's room is missing.
+    const sorted = visible
+      .filter((v) => v.depth > 0)
+      .sort((a, b) => b.depth - a.depth);
     for (const vr of sorted) {
       const g = this.roomGroups.get(vr.roomId);
       if (!g) continue;

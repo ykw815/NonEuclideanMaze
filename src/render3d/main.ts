@@ -285,8 +285,9 @@ const player: Player = {
 let robotModel: THREE.Object3D | null = null;
 // Robot's "default front" needs an extra yaw offset to face the same
 // direction as the camera. Kenney's Butter Robot model isn't oriented
-// along -Z out of the box; this constant aligns it.
-const ROBOT_YAW_OFFSET = -Math.PI / 2;
+// along -Z out of the box; this constant aligns it. Positive π/2 turns
+// the model right by 90° from the player's facing.
+const ROBOT_YAW_OFFSET = Math.PI / 2;
 // Robot world-space height the player wants — large enough to read as a
 // person-sized companion in self-in-loop, not a doll on the floor.
 const ROBOT_SCALE = 2;
@@ -295,13 +296,17 @@ function loadRobot(): void {
   const loader = new GLTFLoader();
   loader.load(ROBOT_URL, (gltf) => {
     const m = gltf.scene;
-    // Scale FIRST, then measure: bbox needs to reflect the rendered
-    // size, otherwise the y offset under-corrects after scaling.
+    // Reset position to a known state and apply scale before measuring
+    // so the bbox reflects the rendered geometry.
+    m.position.set(0, 0, 0);
     m.scale.setScalar(ROBOT_SCALE);
     m.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(m);
-    // Lift so feet sit on the floor (box.min.y could be negative).
-    m.position.y -= box.min.y;
+    // `precise=true` traverses actual vertices instead of using each
+    // mesh's bounding-box (which can over-estimate, leaving feet above
+    // the floor under-corrects when the helper boxes are loose).
+    const box = new THREE.Box3().setFromObject(m, true);
+    // Lift to put the lowest vertex exactly on y=0.
+    m.position.y = -box.min.y;
     m.traverse((n) => n.layers.set(LAYER_PLAYER));
     robotModel = m;
     scene.add(m);
@@ -789,6 +794,21 @@ function renderFps(): void {
       }
     },
   );
+
+  // Guaranteed player-room pass. portalScene.render only handles depth>0
+  // remote rooms; here we always render the player's current room at
+  // identity with no clipping. Eliminates the "dark frame" failure mode
+  // where the depth-0 entry in the visible set was missing or carrying a
+  // stale transform from a previous loop pass.
+  const playerGroup = portalScene.getRoomGroup(currentRoomId);
+  if (playerGroup) {
+    for (const g of worldGroup.children) g.visible = (g === playerGroup);
+    playerGroup.matrix.identity();
+    playerGroup.updateMatrixWorld(true);
+    renderer.clippingPlanes = [];
+    renderer.render(scene, fpsCam);
+    playerGroup.visible = false;
+  }
 
   renderer.autoClear = true;
   if (robotModel && savedRobotPos) {
