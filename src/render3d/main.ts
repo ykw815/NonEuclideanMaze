@@ -100,13 +100,15 @@ renderer.localClippingEnabled = true;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x0c0d11, 30, 80);
 
+// Rotation-invariant lighting (around the Y axis). Directional lights
+// shift the visual shading every time a room is rendered at a rotated
+// portal transform — same wall, different perceived colour. A hemisphere
+// light only depends on the surface's Y-normal, so a wall rotated 90°
+// around Y still picks up the same amount of "sky" vs "ground" light.
+// Result: a room looks identical whether it's the player's current room
+// or a portal-render of itself in a loop.
 scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-const key = new THREE.DirectionalLight(0xffffff, 0.9);
-key.position.set(15, 40, 10);
-scene.add(key);
-const fill = new THREE.DirectionalLight(0x90a8d0, 0.35);
-fill.position.set(-20, 25, -15);
-scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xcfd7e0, 0x2a2e36, 0.9));
 
 // First-person camera. Position represents the eye, not the feet.
 const fpsCam = new THREE.PerspectiveCamera(FOV, 1, NEAR, FAR);
@@ -281,15 +283,25 @@ const player: Player = {
 
 // Robot model (loaded async). Hidden from main camera via layer mask.
 let robotModel: THREE.Object3D | null = null;
+// Robot's "default front" needs an extra yaw offset to face the same
+// direction as the camera. Kenney's Butter Robot model isn't oriented
+// along -Z out of the box; this constant aligns it.
+const ROBOT_YAW_OFFSET = -Math.PI / 2;
+// Robot world-space height the player wants — large enough to read as a
+// person-sized companion in self-in-loop, not a doll on the floor.
+const ROBOT_SCALE = 2;
 
 function loadRobot(): void {
   const loader = new GLTFLoader();
   loader.load(ROBOT_URL, (gltf) => {
     const m = gltf.scene;
-    // Measure to offset feet to Y=0.
+    // Scale FIRST, then measure: bbox needs to reflect the rendered
+    // size, otherwise the y offset under-corrects after scaling.
+    m.scale.setScalar(ROBOT_SCALE);
+    m.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(m);
+    // Lift so feet sit on the floor (box.min.y could be negative).
     m.position.y -= box.min.y;
-    // Put the whole model on the player layer.
     m.traverse((n) => n.layers.set(LAYER_PLAYER));
     robotModel = m;
     scene.add(m);
@@ -300,7 +312,7 @@ function syncRobot(): void {
   if (!robotModel) return;
   robotModel.position.x = player.position.x;
   robotModel.position.z = player.position.z;
-  robotModel.rotation.y = player.yaw + Math.PI; // model faces -Z, walk forward = -Z
+  robotModel.rotation.y = player.yaw + ROBOT_YAW_OFFSET;
 }
 
 // ---------------------------------------------------------------------------
@@ -395,16 +407,17 @@ function syncCamera(): void {
 // Room loading & scene build
 // ---------------------------------------------------------------------------
 
+let needsRebuild = false;
 const assets = new AssetCache({
   onAssetLoaded: () => {
-    // A GLB / variant texture finished loading. Rebuild every room group
-    // so placeholders are replaced by the real mesh, then recompute the
-    // collision set against the now-loaded module geometry.
-    if (maze) {
-      portalScene.rebuild(maze);
-      collectSolids();
-      if (currentRoom) buildDebugOverlay(currentRoom);
-    }
+    // A GLB / variant texture finished loading. Defer the rebuild to the
+    // start of the next tick rather than running it inside the load
+    // callback: callbacks can fire after the visible-set has already
+    // been computed for this frame, and rebuilding mid-frame leaves the
+    // scene with rooms that haven't had their matrices set, producing a
+    // dark-screen flicker. Coalescing also collapses N callbacks into
+    // one rebuild per frame.
+    needsRebuild = true;
   },
 });
 
@@ -694,6 +707,16 @@ function tick(now: number): void {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
+  // Coalesced rebuild from async asset loads. Done at top-of-frame so the
+  // scene is consistent through movement, teleport, visible-set and
+  // render — no mid-frame surprises.
+  if (needsRebuild && maze) {
+    portalScene.rebuild(maze);
+    collectSolids();
+    if (currentRoom) buildDebugOverlay(currentRoom);
+    needsRebuild = false;
+  }
+
   updateMovement(dt);
 
   // Check for doorway crossing AFTER movement: if the player's new centre
@@ -754,7 +777,7 @@ function renderFps(): void {
         robotModel.position.copy(_selfLoopPos);
         _selfLoopRot.extractRotation(vr.transform);
         _selfLoopEuler.setFromRotationMatrix(_selfLoopRot, 'YXZ');
-        robotModel.rotation.y = player.yaw + _selfLoopEuler.y + Math.PI;
+        robotModel.rotation.y = player.yaw + _selfLoopEuler.y + ROBOT_YAW_OFFSET;
         robotModel.visible = true;
         fpsCam.layers.enable(LAYER_PLAYER);
       }

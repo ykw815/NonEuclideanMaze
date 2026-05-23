@@ -43,6 +43,9 @@ import {
 } from './portalGeom';
 
 const FLOOR_COLOR = 0x2c2f38;
+// Ceiling height — sits just below the wall tops (~4.15m for Kenney
+// modules) so the templated ceiling integrates with the wall trim.
+const CEILING_HEIGHT = 4.0;
 
 export interface VisibleRoom {
   roomId: number;
@@ -127,6 +130,26 @@ export class PortalScene {
       placeDeco(obj, d);
       group.add(obj);
     }
+
+    // Ceiling. Kenney's modular kits are authored for top-down view, so
+    // most modules have no roof — looking up from inside a room reveals
+    // the black void. Tile the room's template-floor module across every
+    // cell at CEILING_HEIGHT and flip it upside-down so its textured
+    // face points -Y (visible from below).
+    const ceilingId = `${room.kit}:template-floor`;
+    const ceilingEntry = getEntry(ceilingId);
+    if (ceilingEntry) {
+      for (let y = 0; y < room.height; y++) {
+        for (let x = 0; x < room.width; x++) {
+          const obj = this.assets.instantiateEntry(ceilingEntry);
+          obj.position.set(x * CELL + CELL / 2, CEILING_HEIGHT, y * CELL + CELL / 2);
+          obj.rotation.x = Math.PI;
+          obj.userData.kind = 'ceiling'; // skip in collision pass
+          group.add(obj);
+        }
+      }
+    }
+
     return group;
   }
 
@@ -242,7 +265,15 @@ export class PortalScene {
       const g = this.roomGroups.get(vr.roomId);
       if (!g) continue;
       g.matrix.copy(vr.transform);
-      g.matrixWorldNeedsUpdate = true;
+      // Force matrixWorld recompute every pass: when a group is reused
+      // across passes (loops, or just frame-over-frame), three.js can
+      // skip the update if matrixWorldNeedsUpdate was already consumed
+      // by the previous pass. Calling updateMatrixWorld(true) is
+      // belt-and-braces against stale world transforms — and against
+      // the "dark frame" flicker where a remote room ended up with a
+      // wrong matrix and clip-plane combo, leaving large screen areas
+      // uncovered.
+      g.updateMatrixWorld(true);
       g.visible = true;
       renderer.clippingPlanes = vr.clipPlanes;
       onBeforePass?.(vr);
