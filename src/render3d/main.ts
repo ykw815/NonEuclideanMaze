@@ -54,13 +54,8 @@ const MOUSE_SENS = 0.0022;  // radians per CSS pixel of mouse movement
 const PITCH_LIMIT = Math.PI / 2 - 0.01;
 
 const FOV = 70;
-// Tight near plane so the camera doesn't carve a "no-draw" sphere when it
-// gets close to a wall or just after a portal teleport. Depth precision
-// stays good as long as NEAR/FAR is well past ~1e-4.
-const NEAR = 0.01;
-// Maze reach is bounded — even a depth-4 portal chain is well under 100m
-// of accumulated visible distance.
-const FAR = 150;
+const NEAR = 0.05;
+const FAR = 500;
 const ROBOT_URL = '/Butter Robot.glb';
 
 // Visibility layers — main camera ignores layer 1 (player model), debug
@@ -103,6 +98,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0c0d11, 30, 80);
 
 // Rotation-invariant lighting (around the Y axis). Directional lights
 // shift the visual shading every time a room is rendered at a rotated
@@ -715,13 +711,16 @@ function resize(): void {
   fpsCam.updateProjectionMatrix();
   fpsCam.layers.enable(0);
   fpsCam.layers.disable(LAYER_PLAYER);
-  // Match portal RTs to canvas resolution so portals stay sharp.
-  portalScene.setRTSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
   if (currentRoom) frameDebugCam(currentRoom);
 }
 window.addEventListener('resize', resize);
 
 let lastTime = performance.now();
+
+// Pre-allocated scratch so the tick loop doesn't churn the GC.
+const _selfLoopPos = new THREE.Vector3();
+const _selfLoopRot = new THREE.Matrix4();
+const _selfLoopEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
 function tick(now: number): void {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -758,43 +757,79 @@ function tick(now: number): void {
   requestAnimationFrame(tick);
 }
 
-// FPS path: render-to-texture portals. Build a portal tree from the
-// player's room, render every child portal into its own RT (deepest
-// first), then render the player's room to the screen with quads at
-// each open doorway sampling the corresponding child RT.
+// FPS path: portal multi-pass. Each visible room is one render call with
+// the renderer's global clipping planes set to that room's portal
+// frustum. Deepest-first; the depth buffer naturally handles ordering
+// because closer geometry has nearer Z values regardless of pass order.
 //
-// Each portal pass is a self-contained renderer.render call — no global
-// state (clip planes, depth buffer leakage) carries between passes, so
-// the "dark frame" failure mode from the clip-plane approach can't
-// occur. Self-in-loop (the robot visible through a portal that loops
-// back to the player's room) is on hold; for now the robot stays
-// debug-camera-only via the layer mask.
+// Self-in-loop: when a remote pass targets the player's CURRENT room
+// (the maze loops back), we temporarily enable LAYER_PLAYER on the FPS
+// camera and re-pose the robot model at `transform · player.position`
+// so the player sees themselves through the chain.
 function renderFps(): void {
   if (!maze) return;
   debugGroup.visible = false;
-  // Robot stays globally visible; layer-1 masking on each camera decides
-  // who actually renders it. The FPS camera has layer 1 disabled (set in
-  // resize) so the player's own POV never sees the model. Self-loop
-  // passes enable layer 1 on their virtual cam via the beforePass hook.
-  if (robotModel) robotModel.visible = true;
 
-  const root = portalScene.buildTree(currentRoomId, fpsCam.position, {
+  const visible = portalScene.computeVisibleSet(fpsCam.position, currentRoomId, {
     maxDepth: MAX_PORTAL_DEPTH,
     losSampleN: LOS_SAMPLE_N,
   });
-  if (!root) return;
 
-  portalScene.renderTree(renderer, scene, fpsCam, root, null, (node, cam) => {
-    if (node.depth > 0 && node.roomId === currentRoomId) {
-      // Self-in-loop. The loop room IS the player's current room; with
-      // both rendered at identity, the robot at world player.position
-      // is geometrically inside the loop's geometry. Enable LAYER_PLAYER
-      // on this pass's virtual cam so the robot becomes visible inside
-      // the RT — and therefore inside the portal quad the player is
-      // looking at.
-      cam.layers.enable(LAYER_PLAYER);
-    }
-  });
+  // Stash robot state so each pass can override.
+  const savedRobotPos = robotModel ? robotModel.position.clone() : null;
+  const savedRobotYaw = robotModel ? robotModel.rotation.y : 0;
+  if (robotModel) robotModel.visible = false;
+  fpsCam.layers.disable(LAYER_PLAYER);
+
+  renderer.autoClear = false;
+  renderer.clear();
+
+  portalScene.render(renderer, scene, fpsCam, visible,
+    (vr) => {
+      if (vr.depth > 0 && vr.roomId === currentRoomId && robotModel) {
+        // Self-in-loop: position the player model at the transformed
+        // copy of the player's world position so they see themselves
+        // through the portal chain. Yaw composes too: the portal
+        // transform rotates the room around Y by some θ; the model's
+        // yaw should incorporate that on top of the player's own yaw.
+        _selfLoopPos.copy(player.position).applyMatrix4(vr.transform);
+        robotModel.position.copy(_selfLoopPos);
+        _selfLoopRot.extractRotation(vr.transform);
+        _selfLoopEuler.setFromRotationMatrix(_selfLoopRot, 'YXZ');
+        robotModel.rotation.y = player.yaw + _selfLoopEuler.y + ROBOT_YAW_OFFSET;
+        robotModel.visible = true;
+        fpsCam.layers.enable(LAYER_PLAYER);
+      }
+    },
+    (vr) => {
+      if (vr.depth > 0 && vr.roomId === currentRoomId && robotModel) {
+        robotModel.visible = false;
+        fpsCam.layers.disable(LAYER_PLAYER);
+      }
+    },
+  );
+
+  // Guaranteed player-room pass. portalScene.render only handles depth>0
+  // remote rooms; here we always render the player's current room at
+  // identity with no clipping. Eliminates the "dark frame" failure mode
+  // where the depth-0 entry in the visible set was missing or carrying a
+  // stale transform from a previous loop pass.
+  const playerGroup = portalScene.getRoomGroup(currentRoomId);
+  if (playerGroup) {
+    for (const g of worldGroup.children) g.visible = (g === playerGroup);
+    playerGroup.matrix.identity();
+    playerGroup.updateMatrixWorld(true);
+    renderer.clippingPlanes = [];
+    renderer.render(scene, fpsCam);
+    playerGroup.visible = false;
+  }
+
+  renderer.autoClear = true;
+  if (robotModel && savedRobotPos) {
+    robotModel.position.copy(savedRobotPos);
+    robotModel.rotation.y = savedRobotYaw;
+    robotModel.visible = true; // visible for debug cam; FPS cam still masks layer 1
+  }
 }
 
 // Debug path: single pass with the orthographic top-down camera, showing
