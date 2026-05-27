@@ -76,16 +76,17 @@ const PORTAL_VERT = `
 `;
 const PORTAL_FRAG = `
   uniform sampler2D map;
+  // When this quad is being drawn into the canvas (sRGB framebuffer)
+  // we need to encode the sampled linear value to sRGB so the display
+  // shows it at the right brightness. When the quad is drawn INTO a
+  // portal RT (LinearSRGB framebuffer, used by nested portals) we
+  // MUST emit the linear value as-is — encoding here AND at the
+  // canvas pass would compound, so each nesting depth would end up
+  // visibly brighter than the last. The renderer flips this uniform
+  // per pass via setupQuad().
+  uniform bool encodeOutput;
   varying vec4 vClip;
 
-  // Three.js auto-injects the linear → sRGB encoding for the canvas
-  // pass in standard materials (via the colorspace_fragment chunk),
-  // but NOT for ShaderMaterial. Our RT stores linear values (so the
-  // scene's standard-material output reaches it unchanged) — if we
-  // wrote that linear value straight to the sRGB canvas the display
-  // would interpret it as sRGB-encoded and ~gamma-darken everything
-  // by the 2.2 factor. Doing the encode here keeps portal pixels at
-  // the same perceptual brightness as the player's own room.
   vec3 linearToSRGB(vec3 c) {
     return mix(
       pow(c, vec3(0.41666)) * 1.055 - 0.055,
@@ -98,7 +99,8 @@ const PORTAL_FRAG = `
     vec2 ndc = vClip.xy / vClip.w;
     vec2 uv = ndc * 0.5 + 0.5;
     vec4 col = texture2D(map, uv);
-    gl_FragColor = vec4(linearToSRGB(col.rgb), col.a);
+    if (encodeOutput) col.rgb = linearToSRGB(col.rgb);
+    gl_FragColor = col;
   }
 `;
 
@@ -284,7 +286,10 @@ export class PortalScene {
     geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(4 * 3), 3));
     geom.setIndex([0, 1, 2, 0, 2, 3]);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: null } },
+      uniforms: {
+        map: { value: null },
+        encodeOutput: { value: false },
+      },
       vertexShader: PORTAL_VERT,
       fragmentShader: PORTAL_FRAG,
       side: THREE.DoubleSide,
@@ -468,11 +473,17 @@ export class PortalScene {
     }
 
     // Add a portal quad to the scene for each visible child portal.
+    // `encodeOutput` is true only when this node renders to the canvas
+    // (the player's room pass). For intermediate RTs (Linear targets),
+    // the quad must output linear values so the parent encode isn't
+    // compounded — that compounding was the "each depth brighter than
+    // the last" bug.
+    const encodeOutput = target === null;
     const addedQuads: THREE.Mesh[] = [];
     for (const child of node.children) {
       if (!child.renderTarget || !child.parentDoor) continue;
       const quad = this.acquireQuad();
-      this.setupQuad(quad, node.template, child.parentDoor, child.renderTarget.texture);
+      this.setupQuad(quad, node.template, child.parentDoor, child.renderTarget.texture, encodeOutput);
       scene.add(quad);
       addedQuads.push(quad);
     }
@@ -520,6 +531,7 @@ export class PortalScene {
     room: RoomTemplate3D,
     door: DoorwayDef,
     texture: THREE.Texture,
+    encodeOutput: boolean,
   ): void {
     const rect = doorRectLocal(room, door);
     const c0 = rect.origin;
@@ -534,5 +546,6 @@ export class PortalScene {
     pos.needsUpdate = true;
     const uniforms = (quad.material as THREE.ShaderMaterial).uniforms;
     if (uniforms.map) uniforms.map.value = texture;
+    if (uniforms.encodeOutput) uniforms.encodeOutput.value = encodeOutput;
   }
 }
