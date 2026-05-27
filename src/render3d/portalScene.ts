@@ -127,8 +127,18 @@ export interface PortalNode {
   // expanding further.
   chain: DoorRect[];
   children: PortalNode[];
-  // Allocated during render, freed at the end of renderTree.
-  renderTarget: THREE.WebGLRenderTarget | null;
+  // Stable identifier for this exact tree position. Same path → same
+  // cache key → same persistent RT across frames. Without it the
+  // self-loop trick can't reach back to the previous frame's content.
+  pathKey: string;
+  // If non-null, this node is a self-loop terminator: an ancestor with
+  // the same roomId was found during expansion. Don't render this node
+  // and don't recurse into it; its parent's portal quad samples
+  // `rtCache.get(loopAncestorKey)` instead — which holds the previous
+  // frame's render of the ancestor, since DFS post-order means we read
+  // the cached RT before the ancestor overwrites it this frame. That's
+  // what makes the visible recursion deepen by one per frame.
+  loopAncestorKey: string | null;
 }
 
 export interface PortalRenderOptions {
@@ -140,11 +150,12 @@ export class PortalScene {
   private roomGroups = new Map<number, THREE.Group>();
   private maze: Maze3D | null = null;
 
-  // RT pool. Sized to match the canvas; resized via setRTSize() on window
-  // resize. Pool is reused across frames — `rtInUse` is the high-water
-  // mark for the current frame.
-  private rtPool: THREE.WebGLRenderTarget[] = [];
-  private rtInUse = 0;
+  // Persistent path-keyed RT cache. Allocates on first use, lives across
+  // frames so the previous frame's content can be re-sampled by self-loop
+  // terminator quads. Entries with keys not used in the current frame's
+  // tree are evicted at end of renderTree.
+  private rtCache = new Map<string, THREE.WebGLRenderTarget>();
+  private rtUsedKeys = new Set<string>();
   private rtWidth = 1024;
   private rtHeight = 1024;
 
@@ -160,7 +171,45 @@ export class PortalScene {
 
   private _scratchMatrix = new THREE.Matrix4();
 
-  constructor(private worldGroup: THREE.Group, private assets: AssetCache) {}
+  // Blit scene used at the end of each frame to copy the root's cached
+  // RT to the canvas. We render root to its RT (not directly to canvas)
+  // so that loop terminators referencing root have something to sample
+  // next frame; the blit is one cheap fullscreen-quad draw to reach
+  // pixels.
+  private blitScene: THREE.Scene;
+  private blitCam: THREE.OrthographicCamera;
+  private blitMat: THREE.ShaderMaterial;
+
+  constructor(private worldGroup: THREE.Group, private assets: AssetCache) {
+    this.blitScene = new THREE.Scene();
+    this.blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.blitMat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: null } },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D map;
+        varying vec2 vUv;
+        vec3 linearToSRGB(vec3 c) {
+          return mix(
+            pow(c, vec3(0.41666)) * 1.055 - 0.055,
+            c * 12.92,
+            vec3(lessThanEqual(c, vec3(0.0031308)))
+          );
+        }
+        void main() {
+          gl_FragColor = vec4(linearToSRGB(texture2D(map, vUv).rgb), 1.0);
+        }
+      `,
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.blitMat);
+    this.blitScene.add(quad);
+  }
 
   // ---------------------------------------------------------------------
   // Maze setup (unchanged behaviour)
@@ -242,21 +291,21 @@ export class PortalScene {
   // RT / quad / camera pools
   // ---------------------------------------------------------------------
 
-  // Resize the render-target pool. Called from the canvas resize handler
-  // so portal textures match screen resolution. Dropping the pool forces
-  // re-allocation on next acquireRT() at the new size.
+  // Resize the RT cache. Called from the canvas resize handler so portal
+  // textures match screen resolution. Drops the entire cache; entries are
+  // recreated on next acquire at the new size. One-frame visible cost
+  // (everything black until rendered), accepted since resize is rare.
   setRTSize(width: number, height: number): void {
     if (width === this.rtWidth && height === this.rtHeight) return;
     this.rtWidth = Math.max(1, Math.floor(width));
     this.rtHeight = Math.max(1, Math.floor(height));
-    for (const rt of this.rtPool) rt.dispose();
-    this.rtPool = [];
+    for (const rt of this.rtCache.values()) rt.dispose();
+    this.rtCache.clear();
   }
 
-  private acquireRT(): THREE.WebGLRenderTarget {
-    if (this.rtInUse < this.rtPool.length) {
-      return this.rtPool[this.rtInUse++]!;
-    }
+  private acquireRTForKey(key: string): THREE.WebGLRenderTarget {
+    const existing = this.rtCache.get(key);
+    if (existing) return existing;
     const rt = new THREE.WebGLRenderTarget(this.rtWidth, this.rtHeight, {
       depthBuffer: true,
       stencilBuffer: false,
@@ -265,16 +314,11 @@ export class PortalScene {
       magFilter: THREE.LinearFilter,
       minFilter: THREE.LinearFilter,
     });
-    // Keep the RT in LINEAR space. If we tagged it SRGB, three.js would
-    // encode linear → sRGB when writing to it during the portal pass,
-    // then our quad shader would sample the sRGB-encoded values and
-    // emit them as gl_FragColor; the canvas's output-color-space pass
-    // would then encode them AGAIN, producing a visibly darker portal.
-    // Storing linear means the values pass through unchanged until the
-    // single canvas encode at the end.
+    // Linear color space — see the encodeOutput uniform in the portal
+    // shader for why intermediate RTs MUST stay linear (compounding
+    // sRGB encodes at each depth would brighten each level).
     rt.texture.colorSpace = THREE.LinearSRGBColorSpace;
-    this.rtPool.push(rt);
-    this.rtInUse++;
+    this.rtCache.set(key, rt);
     return rt;
   }
 
@@ -320,10 +364,23 @@ export class PortalScene {
     return cam;
   }
 
-  private resetPools(): void {
-    this.rtInUse = 0;
+  private resetPerFramePools(): void {
     this.quadInUse = 0;
     this.camInUse = 0;
+    this.rtUsedKeys.clear();
+  }
+
+  // Evict cache entries whose path keys weren't visited this frame —
+  // they represent portals that just went out of view (player turned,
+  // teleported, regenerated the maze, etc.) and would otherwise hang on
+  // to GPU memory forever.
+  private evictUnusedRTs(): void {
+    for (const [key, rt] of this.rtCache) {
+      if (!this.rtUsedKeys.has(key)) {
+        rt.dispose();
+        this.rtCache.delete(key);
+      }
+    }
   }
 
   // ---------------------------------------------------------------------
@@ -353,14 +410,22 @@ export class PortalScene {
       enteredVia: null,
       chain: [],
       children: [],
-      renderTarget: null,
+      pathKey: `room:${currentRoomId}`,
+      loopAncestorKey: null,
     };
-    this.expandNode(root, cameraPos, opts);
+    this.expandNode(root, cameraPos, opts, [root]);
     return root;
   }
 
+  // `chainNodes` is the list of ancestors from root down to `node`
+  // (inclusive). We need it to detect self-loops (does the partner's
+  // roomId already appear up the chain?) and to assemble each child's
+  // path key.
   private expandNode(
-    node: PortalNode, cameraPos: THREE.Vector3, opts: PortalRenderOptions,
+    node: PortalNode,
+    cameraPos: THREE.Vector3,
+    opts: PortalRenderOptions,
+    chainNodes: PortalNode[],
   ): void {
     if (node.depth >= opts.maxDepth || !this.maze) return;
     for (const door of openDoorwaysFor3D(this.maze, node.roomId)) {
@@ -378,6 +443,22 @@ export class PortalScene {
 
       const local = portalLocalTransform(node.template, door, partnerInst.template, partnerDoor);
       const childCum = new THREE.Matrix4().multiplyMatrices(node.cumulativeTransform, local);
+      const childPathKey = `${node.pathKey}|${node.roomId}:${door.id}`;
+
+      // Self-loop detection. If the partner room is already somewhere
+      // up the chain, this child is a self-loop terminator: don't
+      // recurse, just mark which ancestor's RT it should sample. The
+      // ancestor's cached RT (rendered next this frame, AFTER us in
+      // post-order) will hold last frame's content at the time the
+      // parent's portal quad samples it — giving the recursion that
+      // deepens by one each frame.
+      let loopKey: string | null = null;
+      for (const a of chainNodes) {
+        if (a.roomId === partner.roomId) {
+          loopKey = a.pathKey;
+          break;
+        }
+      }
 
       const child: PortalNode = {
         roomId: partner.roomId,
@@ -388,9 +469,12 @@ export class PortalScene {
         enteredVia: partner.doorwayId,
         chain: [...node.chain, worldRect],
         children: [],
-        renderTarget: null,
+        pathKey: childPathKey,
+        loopAncestorKey: loopKey,
       };
-      this.expandNode(child, cameraPos, opts);
+      if (loopKey === null) {
+        this.expandNode(child, cameraPos, opts, [...chainNodes, child]);
+      }
       node.children.push(child);
     }
   }
@@ -423,7 +507,7 @@ export class PortalScene {
     rootTarget: THREE.WebGLRenderTarget | null,
     beforePass?: (node: PortalNode, cam: THREE.PerspectiveCamera) => void,
   ): void {
-    this.resetPools();
+    this.resetPerFramePools();
     // Save & restore renderer state we mutate so the caller can keep
     // its own clear color / autoClear contract elsewhere (debug pass,
     // post effects, etc.).
@@ -433,11 +517,22 @@ export class PortalScene {
     const savedAutoClear = renderer.autoClear;
     renderer.autoClear = true; // each render call clears its own target
 
-    this.renderNode(renderer, scene, root, playerCam, rootTarget, beforePass);
+    // Route the root through its OWN cached RT (instead of writing
+    // directly to the caller's target) so that next frame's loop
+    // terminators referencing root.pathKey have something to sample.
+    // Then blit that RT to the actual rootTarget — a cheap one-quad
+    // pass that handles the linear→sRGB encode for canvas output.
+    const rootRT = this.acquireRTForKey(root.pathKey);
+    this.renderNode(renderer, scene, root, playerCam, rootRT, beforePass);
+
+    this.blitMat.uniforms.map!.value = rootRT.texture;
+    renderer.setRenderTarget(rootTarget);
+    renderer.render(this.blitScene, this.blitCam);
 
     renderer.setRenderTarget(null);
     renderer.setClearColor(savedClearColor, savedClearAlpha);
     renderer.autoClear = savedAutoClear;
+    this.evictUnusedRTs();
   }
 
   private renderNode(
@@ -456,11 +551,21 @@ export class PortalScene {
       ? playerCam
       : this.makeVirtualCam(playerCam, node.cumulativeTransform);
 
-    // Render children first so their RTs are populated by the time this
-    // node composites them via portal quads.
+    // Mark THIS node's path as in-use so the cache eviction keeps its RT
+    // around for next frame even if children are loop terminators.
+    this.rtUsedKeys.add(node.pathKey);
+
+    // Render non-loop children first so their RTs are populated by the
+    // time this node composites them via portal quads. Loop-terminator
+    // children skip the render — they share an ancestor's cached RT.
     for (const child of node.children) {
-      child.renderTarget = this.acquireRT();
-      this.renderNode(renderer, scene, child, playerCam, child.renderTarget, beforePass);
+      this.rtUsedKeys.add(child.pathKey);
+      if (child.loopAncestorKey !== null) {
+        this.rtUsedKeys.add(child.loopAncestorKey); // keep ancestor alive too
+        continue;
+      }
+      const childRT = this.acquireRTForKey(child.pathKey);
+      this.renderNode(renderer, scene, child, playerCam, childRT, beforePass);
     }
 
     // Set up this node's render: only its room group visible.
@@ -472,27 +577,43 @@ export class PortalScene {
       myGroup.visible = true;
     }
 
-    // Add a portal quad to the scene for each visible child portal.
-    // `encodeOutput` is true only when this node renders to the canvas
-    // (the player's room pass). For intermediate RTs (Linear targets),
-    // the quad must output linear values so the parent encode isn't
-    // compounded — that compounding was the "each depth brighter than
-    // the last" bug.
-    const encodeOutput = target === null;
+    // Add a portal quad for each visible child portal. The texture
+    // sampled is either the child's just-rendered RT (regular child) or
+    // the ancestor's cached RT held over from last frame (loop
+    // terminator — the ancestor renders AFTER us in this frame's DFS,
+    // so the cache holds prev-frame content at this moment, which is
+    // exactly what produces the +1-depth-per-frame infinite effect).
+    //
+    // Every render in renderTree now targets a Linear RT (the canvas
+    // pass happens later in the blit), so portal quads always emit
+    // linear — encodeOutput is uniformly false. The blit material does
+    // the final linear → sRGB encode on its way to the canvas.
     const addedQuads: THREE.Mesh[] = [];
     for (const child of node.children) {
-      if (!child.renderTarget || !child.parentDoor) continue;
+      if (!child.parentDoor) continue;
+      // Skip a quad that would read the RT we're currently writing to.
+      // Happens only for direct self-references (terminator's loop
+      // ancestor == its own parent), which arise when one of a room's
+      // doorways is paired to another doorway in the same room. WebGL
+      // forbids read+write of the same texture; skip to keep behaviour
+      // defined. Visually this loses the loop for that one doorway,
+      // but it's a rare maze topology.
+      if (child.loopAncestorKey !== null && child.loopAncestorKey === node.pathKey) continue;
+      const sourceRT = child.loopAncestorKey !== null
+        ? this.rtCache.get(child.loopAncestorKey)
+        : this.rtCache.get(child.pathKey);
+      if (!sourceRT) continue; // self-loop on first frame: ancestor's RT not yet allocated
       const quad = this.acquireQuad();
-      this.setupQuad(quad, node.template, child.parentDoor, child.renderTarget.texture, encodeOutput);
+      this.setupQuad(quad, node.template, child.parentDoor, sourceRT.texture, false);
       scene.add(quad);
       addedQuads.push(quad);
     }
 
     // For nested RT renders the cleared color doesn't matter as long as
-    // the quad fully covers the doorway (which it does by construction).
-    // Use opaque black so any sliver outside the quad reads as "void"
-    // rather than the canvas clear colour.
-    renderer.setClearColor(target === null ? 0x0c0d11 : 0x000000, 1);
+    // Every renderNode call goes to a Linear RT now (the canvas pass is
+    // a separate blit). Clear to opaque black so any pixel not covered
+    // by geometry reads as "void" through the blit.
+    renderer.setClearColor(0x000000, 1);
     renderer.setRenderTarget(target);
     beforePass?.(node, cam);
     renderer.render(scene, cam);

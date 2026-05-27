@@ -59,8 +59,7 @@ const FOV = 70;
 // stays good as long as NEAR/FAR is well past ~1e-4.
 const NEAR = 0.01;
 // Maze reach is bounded — even a depth-4 portal chain is well under 100m
-// of accumulated visible distance. Tighter FAR also tightens the fog
-// fall-off because the depth buffer has finer resolution at distance.
+// of accumulated visible distance.
 const FAR = 150;
 const ROBOT_URL = '/Butter Robot.glb';
 
@@ -104,7 +103,6 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x0c0d11, 30, 80);
 
 // Rotation-invariant lighting (around the Y axis). Directional lights
 // shift the visual shading every time a room is rendered at a rotated
