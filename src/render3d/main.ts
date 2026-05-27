@@ -296,17 +296,31 @@ function loadRobot(): void {
   const loader = new GLTFLoader();
   loader.load(ROBOT_URL, (gltf) => {
     const m = gltf.scene;
-    // Reset position to a known state and apply scale before measuring
-    // so the bbox reflects the rendered geometry.
     m.position.set(0, 0, 0);
     m.scale.setScalar(ROBOT_SCALE);
     m.updateMatrixWorld(true);
-    // `precise=true` traverses actual vertices instead of using each
-    // mesh's bounding-box (which can over-estimate, leaving feet above
-    // the floor under-corrects when the helper boxes are loose).
-    const box = new THREE.Box3().setFromObject(m, true);
-    // Lift to put the lowest vertex exactly on y=0.
-    m.position.y = -box.min.y;
+
+    // Find the actual lowest world-Y by walking every vertex in every
+    // mesh and applying that mesh's matrixWorld. setFromObject — even
+    // with precise=true — was still under-correcting on this GLB
+    // (probably some intermediate Object3D node with a non-identity
+    // matrix that the Box3 helper missed). Brute-force is slow but
+    // runs exactly once at load time and is unambiguous.
+    let minY = Infinity;
+    const v = new THREE.Vector3();
+    m.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const pos = mesh.geometry?.attributes?.position as THREE.BufferAttribute | undefined;
+      if (!pos) return;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        v.applyMatrix4(mesh.matrixWorld);
+        if (v.y < minY) minY = v.y;
+      }
+    });
+    if (Number.isFinite(minY)) m.position.y = -minY;
+
     m.traverse((n) => n.layers.set(LAYER_PLAYER));
     robotModel = m;
     scene.add(m);
