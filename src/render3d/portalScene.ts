@@ -77,10 +77,28 @@ const PORTAL_VERT = `
 const PORTAL_FRAG = `
   uniform sampler2D map;
   varying vec4 vClip;
+
+  // Three.js auto-injects the linear → sRGB encoding for the canvas
+  // pass in standard materials (via the colorspace_fragment chunk),
+  // but NOT for ShaderMaterial. Our RT stores linear values (so the
+  // scene's standard-material output reaches it unchanged) — if we
+  // wrote that linear value straight to the sRGB canvas the display
+  // would interpret it as sRGB-encoded and ~gamma-darken everything
+  // by the 2.2 factor. Doing the encode here keeps portal pixels at
+  // the same perceptual brightness as the player's own room.
+  vec3 linearToSRGB(vec3 c) {
+    return mix(
+      pow(c, vec3(0.41666)) * 1.055 - 0.055,
+      c * 12.92,
+      vec3(lessThanEqual(c, vec3(0.0031308)))
+    );
+  }
+
   void main() {
     vec2 ndc = vClip.xy / vClip.w;
     vec2 uv = ndc * 0.5 + 0.5;
-    gl_FragColor = texture2D(map, uv);
+    vec4 col = texture2D(map, uv);
+    gl_FragColor = vec4(linearToSRGB(col.rgb), col.a);
   }
 `;
 
