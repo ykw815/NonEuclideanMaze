@@ -245,7 +245,14 @@ export class PortalScene {
       magFilter: THREE.LinearFilter,
       minFilter: THREE.LinearFilter,
     });
-    rt.texture.colorSpace = THREE.SRGBColorSpace;
+    // Keep the RT in LINEAR space. If we tagged it SRGB, three.js would
+    // encode linear → sRGB when writing to it during the portal pass,
+    // then our quad shader would sample the sRGB-encoded values and
+    // emit them as gl_FragColor; the canvas's output-color-space pass
+    // would then encode them AGAIN, producing a visibly darker portal.
+    // Storing linear means the values pass through unchanged until the
+    // single canvas encode at the end.
+    rt.texture.colorSpace = THREE.LinearSRGBColorSpace;
     this.rtPool.push(rt);
     this.rtInUse++;
     return rt;
@@ -272,13 +279,21 @@ export class PortalScene {
   }
 
   private acquireCam(): THREE.PerspectiveCamera {
+    let cam: THREE.PerspectiveCamera;
     if (this.camInUse < this.camPool.length) {
-      return this.camPool[this.camInUse++]!;
+      cam = this.camPool[this.camInUse++]!;
+    } else {
+      cam = new THREE.PerspectiveCamera();
+      cam.matrixAutoUpdate = false;
+      this.camPool.push(cam);
+      this.camInUse++;
     }
-    const cam = new THREE.PerspectiveCamera();
-    cam.matrixAutoUpdate = false;
-    this.camPool.push(cam);
-    this.camInUse++;
+    // Reset layers to the default (only layer 0). Cams are pooled and
+    // reused across frames, and we let the caller enable extra layers
+    // per pass — e.g. layer 1 for self-loop renders that should include
+    // the player model. Without this reset, last frame's layer-1 enable
+    // would leak into this frame's non-loop passes.
+    cam.layers.set(0);
     return cam;
   }
 
@@ -383,6 +398,7 @@ export class PortalScene {
     playerCam: THREE.PerspectiveCamera,
     root: PortalNode,
     rootTarget: THREE.WebGLRenderTarget | null,
+    beforePass?: (node: PortalNode, cam: THREE.PerspectiveCamera) => void,
   ): void {
     this.resetPools();
     // Save & restore renderer state we mutate so the caller can keep
@@ -394,7 +410,7 @@ export class PortalScene {
     const savedAutoClear = renderer.autoClear;
     renderer.autoClear = true; // each render call clears its own target
 
-    this.renderNode(renderer, scene, root, playerCam, rootTarget);
+    this.renderNode(renderer, scene, root, playerCam, rootTarget, beforePass);
 
     renderer.setRenderTarget(null);
     renderer.setClearColor(savedClearColor, savedClearAlpha);
@@ -407,6 +423,7 @@ export class PortalScene {
     node: PortalNode,
     playerCam: THREE.PerspectiveCamera,
     target: THREE.WebGLRenderTarget | null,
+    beforePass?: (node: PortalNode, cam: THREE.PerspectiveCamera) => void,
   ): void {
     // Camera for THIS node's render. Root uses the player's actual
     // camera; nested nodes use a virtual camera at `inverse(childCum)
@@ -420,7 +437,7 @@ export class PortalScene {
     // node composites them via portal quads.
     for (const child of node.children) {
       child.renderTarget = this.acquireRT();
-      this.renderNode(renderer, scene, child, playerCam, child.renderTarget);
+      this.renderNode(renderer, scene, child, playerCam, child.renderTarget, beforePass);
     }
 
     // Set up this node's render: only its room group visible.
@@ -448,6 +465,7 @@ export class PortalScene {
     // rather than the canvas clear colour.
     renderer.setClearColor(target === null ? 0x0c0d11 : 0x000000, 1);
     renderer.setRenderTarget(target);
+    beforePass?.(node, cam);
     renderer.render(scene, cam);
 
     for (const quad of addedQuads) scene.remove(quad);

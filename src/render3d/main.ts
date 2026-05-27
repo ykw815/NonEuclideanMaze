@@ -54,8 +54,14 @@ const MOUSE_SENS = 0.0022;  // radians per CSS pixel of mouse movement
 const PITCH_LIMIT = Math.PI / 2 - 0.01;
 
 const FOV = 70;
-const NEAR = 0.05;
-const FAR = 500;
+// Tight near plane so the camera doesn't carve a "no-draw" sphere when it
+// gets close to a wall or just after a portal teleport. Depth precision
+// stays good as long as NEAR/FAR is well past ~1e-4.
+const NEAR = 0.01;
+// Maze reach is bounded — even a depth-4 portal chain is well under 100m
+// of accumulated visible distance. Tighter FAR also tightens the fog
+// fall-off because the depth buffer has finer resolution at distance.
+const FAR = 150;
 const ROBOT_URL = '/Butter Robot.glb';
 
 // Visibility layers — main camera ignores layer 1 (player model), debug
@@ -768,8 +774,11 @@ function tick(now: number): void {
 function renderFps(): void {
   if (!maze) return;
   debugGroup.visible = false;
-  if (robotModel) robotModel.visible = false;
-  fpsCam.layers.disable(LAYER_PLAYER);
+  // Robot stays globally visible; layer-1 masking on each camera decides
+  // who actually renders it. The FPS camera has layer 1 disabled (set in
+  // resize) so the player's own POV never sees the model. Self-loop
+  // passes enable layer 1 on their virtual cam via the beforePass hook.
+  if (robotModel) robotModel.visible = true;
 
   const root = portalScene.buildTree(currentRoomId, fpsCam.position, {
     maxDepth: MAX_PORTAL_DEPTH,
@@ -777,14 +786,17 @@ function renderFps(): void {
   });
   if (!root) return;
 
-  portalScene.renderTree(renderer, scene, fpsCam, root, null);
-
-  // The portal-quad shader uses three.js's default `gl_FragColor` SRGB
-  // output; restoring autoClear / clearColor here is a no-op (we never
-  // mutated them in this path) but keeps the contract with renderDebug.
-  renderer.autoClear = true;
-  renderer.setClearColor(0x0c0d11, 1);
-  if (robotModel) robotModel.visible = true; // visible for debug cam; FPS cam still masks layer 1
+  portalScene.renderTree(renderer, scene, fpsCam, root, null, (node, cam) => {
+    if (node.depth > 0 && node.roomId === currentRoomId) {
+      // Self-in-loop. The loop room IS the player's current room; with
+      // both rendered at identity, the robot at world player.position
+      // is geometrically inside the loop's geometry. Enable LAYER_PLAYER
+      // on this pass's virtual cam so the robot becomes visible inside
+      // the RT — and therefore inside the portal quad the player is
+      // looking at.
+      cam.layers.enable(LAYER_PLAYER);
+    }
+  });
 }
 
 // Debug path: single pass with the orthographic top-down camera, showing
