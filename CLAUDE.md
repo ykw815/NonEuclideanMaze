@@ -26,8 +26,8 @@ and decide whether to include it in a larger game, and if so, which view.
 
 ## Current Status
 
-Phases 0–11 done (tagged `v1.0`). Phases 12–15 (spray-can + quest mechanic)
-planned — see Phase Plan.
+Phases 0–11 done (tagged `v1.0`). Phase 12 (2D spray-can) + Phase 13 (3D
+spray-can) done. Phases 14–15 (quest mechanic) planned — see Phase Plan.
 
 | Phase | State        | Notes                                                  |
 | ----- | ------------ | ------------------------------------------------------ |
@@ -38,8 +38,8 @@ planned — see Phase Plan.
 | 9     | ✅ done      | 3D renderer baseline: single room, FPS pointer-lock, BVH mesh collision, robot model, Ctrl+Shift+D debug top-down |
 | 10    | ✅ done      | 3D maze generator (no NESW typing) + doorway-plane teleport with yaw rotation |
 | 11    | ✅ done      | Portal rendering: prebuilt per-room groups, depth-bounded BFS with LOS chain pruning, multi-pass render with global clip planes per pass, portal-continuity teleport, self-in-loop via layer toggle. **RTT alternative tried and reverted — see Decisions** |
-| 12    | ⬜ planned   | Spray-can (2D): leave persistent floor marks for path mapping |
-| 13    | ⬜ planned   | Spray-can (3D): same mechanic, decal in three.js |
+| 12    | ✅ done      | Spray-can (2D): tinted #618 marks per instance, hold Space, 1-6/Q color |
+| 13    | ✅ done      | Spray-can (3D): LMB raycast, InstancedMesh quads per room group, 1-6/Q color |
 | 14    | ⬜ planned   | Button + exit-door quest (2D): randomized-order timed button run |
 | 15    | ⬜ planned   | Button + exit-door quest (3D): same mechanic in first-person |
 
@@ -317,7 +317,23 @@ Locked decisions:
   **tinted** to the active color (6 pre-tinted offscreen canvases built at load
   via `source-in` compositing). Drawn cell-sized in room-local space so portal +
   loop transforms come for free.
-- **3D**: project a decal onto the floor the player is aiming at.
+- **3D**: **left mouse** sprays under the center crosshair; **hold** to paint a
+  continuous line, throttled to ~8 marks/sec. Aim resolves to the flat **floor
+  plane** (room-local y=0, bounded to the room footprint) by default — gap-free
+  and never culled, so the kit's raised/angled corner pieces don't create dead
+  zones — and only falls back to real mesh geometry when the player directly
+  faces a near vertical wall. Range capped ~30 m (spans the largest room).
+  A center crosshair (tinted to the active color) shows the aim point. Marks are
+  surface points (local pos + normal + color), accumulated (not cell-snapped).
+  Rendered as **one `InstancedMesh` of camera-agnostic quads per room group**
+  (soft radial alphaMap + per-instance color), attached as a child of the room
+  group so it rides the per-pass portal/loop transform. Quads use a world-space
+  normal offset (~0.15 m, the primary lever) **and** `polygonOffset` so flat
+  floor marks survive the depth test at glancing view angles near the player.
+  Instancing keeps it **1 draw call per room regardless of mark count** — chosen
+  over `DecalGeometry`, whose per-decal geometry + draw call would multiply
+  across the portal multi-pass. v1 sprays the current room only (raycasting
+  through portals onto neighbors is a later extension).
 
 ### Open design points (decide during phase planning)
 

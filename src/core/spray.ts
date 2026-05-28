@@ -54,3 +54,35 @@ export function parseCellKey(key: string): { cx: number; cy: number } {
   const i = key.indexOf(',');
   return { cx: Number(key.slice(0, i)), cy: Number(key.slice(i + 1)) };
 }
+
+// 3D marks are surface points, not cells: the player sprays the spot they aim
+// at, on any surface. Position + normal are in the room's LOCAL frame (the
+// renderer reuses one group per instance across portal transforms, so marks
+// must be transform-independent). Unlike 2D, marks accumulate — there's no
+// cell to overwrite.
+export interface Mark3D {
+  x: number; y: number; z: number;     // room-local position
+  nx: number; ny: number; nz: number;  // room-local surface normal (unit)
+  color: ColorIndex;
+}
+
+export class SprayLayer3D {
+  private marks = new Map<number, Mark3D[]>();
+
+  add(roomId: number, mark: Mark3D): void {
+    let arr = this.marks.get(roomId);
+    if (!arr) {
+      arr = [];
+      this.marks.set(roomId, arr);
+    }
+    arr.push(mark);
+  }
+
+  get(roomId: number): readonly Mark3D[] | undefined {
+    return this.marks.get(roomId);
+  }
+
+  clear(): void {
+    this.marks.clear();
+  }
+}

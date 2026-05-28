@@ -33,6 +33,8 @@ import {
 import type { DoorwayDef } from '../core/doorway';
 import { PortalScene } from './portalScene';
 import { portalLocalTransform } from './portalGeom';
+import { SprayLayer3D, SPRAY_COLORS, SPRAY_COLOR_COUNT, type ColorIndex } from '../core/spray';
+import { SprayMarksRenderer } from './sprayMarks';
 
 // Plug three-mesh-bvh into three.js. Mesh.raycast becomes BVH-accelerated;
 // BufferGeometry gets computeBoundsTree()/disposeBoundsTree() so we can
@@ -63,6 +65,12 @@ const ROBOT_URL = '/Butter Robot.glb';
 // FPS camera so the robot model appears inside a portal that loops back
 // to the player's own room.
 const LAYER_PLAYER = 1;
+
+// How far the spray-can reaches (meters). Sized to span the largest authored
+// room (5×5 cells = 20 m sides, ~28 m diagonal) so far corners are reachable.
+// Since v1 raycasts only the player's current room group, the ray can't reach
+// other rooms regardless — this cap just bounds the aim, not cross-room bleed.
+const SPRAY_MAX_DIST = 30;
 
 // Portal recursion bound. Depth N means the player sees through up to N
 // chained doorways. 4 is plenty for a sense of "this maze is weird"
@@ -351,6 +359,15 @@ document.addEventListener('keydown', (ev) => {
     refreshStatus();
     return;
   }
+  // Spray color: 1-6 picks directly, Q cycles to the next.
+  if (ev.key >= '1' && ev.key <= '6') {
+    setActiveColor((Number(ev.key) - 1) as ColorIndex);
+    return;
+  }
+  if (ev.key.toLowerCase() === 'q' && !ev.repeat) {
+    setActiveColor(((activeColor + 1) % SPRAY_COLOR_COUNT) as ColorIndex);
+    return;
+  }
   keysDown.add(ev.key.toLowerCase());
 });
 document.addEventListener('keyup', (ev) => {
@@ -362,9 +379,29 @@ $canvas.addEventListener('click', () => {
   if (!pointerLocked) $canvas.requestPointerLock();
 });
 
+// Left mouse sprays once locked, and holding paints a continuous line
+// (throttled in the tick loop). When not locked the click above just grabs
+// the pointer, so the same click never both locks and sprays.
+let sprayHeld = false;
+let lastSprayAt = 0; // seconds
+const SPRAY_INTERVAL = 0.125; // ~8 marks/sec while held.
+
+$canvas.addEventListener('mousedown', (ev) => {
+  if (ev.button === 0 && pointerLocked) {
+    sprayHeld = true;
+    trySpray();
+    lastSprayAt = performance.now() / 1000;
+  }
+});
+document.addEventListener('mouseup', (ev) => {
+  if (ev.button === 0) sprayHeld = false;
+});
+window.addEventListener('blur', () => { sprayHeld = false; });
+
 document.addEventListener('pointerlockchange', () => {
   pointerLocked = document.pointerLockElement === $canvas;
   $overlayLock.classList.toggle('hidden', pointerLocked);
+  if (!pointerLocked) sprayHeld = false;
 });
 
 document.addEventListener('mousemove', (ev) => {
@@ -444,6 +481,129 @@ const assets = new AssetCache({
 // the existing worldGroup so the FPS render loop can address all groups
 // at once. Built on every maze regen.
 const portalScene = new PortalScene(worldGroup, assets);
+
+// Spray-can: per-instance surface marks the player leaves to map the maze.
+// `sprayLayer` is the data (survives scene rebuilds); `sprayMarks` renders it
+// as an InstancedMesh child of each room group.
+const sprayLayer = new SprayLayer3D();
+const sprayMarks = new SprayMarksRenderer();
+const sprayRaycaster = new THREE.Raycaster();
+let activeColor: ColorIndex = 0;
+
+function setActiveColor(c: ColorIndex): void {
+  activeColor = c;
+  const sw = document.getElementById('spray-swatch');
+  if (sw) sw.style.background = SPRAY_COLORS[c];
+  const cross = document.getElementById('crosshair');
+  if (cross) cross.style.background = SPRAY_COLORS[c];
+}
+
+// Re-attach mark meshes to the (possibly freshly rebuilt) room groups. Mark
+// DATA lives in sprayLayer; the meshes are children of room groups, which get
+// recreated on every portalScene.rebuild (maze regen + asset streaming).
+function reapplyMarks(): void {
+  if (!maze) return;
+  for (const inst of maze.rooms) {
+    const g = portalScene.getRoomGroup(inst.id);
+    if (g) sprayMarks.apply(g, sprayLayer.get(inst.id));
+  }
+}
+
+// Collect every mesh in a room group that the spray ray may hit — floors,
+// walls, modules, decos, ceiling — but not the mark mesh or load placeholders.
+function collectSprayTargets(group: THREE.Object3D): THREE.Mesh[] {
+  const out: THREE.Mesh[] = [];
+  group.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    if (m.userData.sprayMarks === true) return;
+    if (m.userData.placeholder === true) return;
+    out.push(m);
+  });
+  return out;
+}
+
+const _sprayDir = new THREE.Vector3();
+const _sprayNormal = new THREE.Vector3();
+// Flat ground plane at room-local y=0, used as the default spray target. The
+// floor backdrop spans the whole room, so this is gap-free and never culled —
+// unlike the kit's raised/angled corner pieces, whose slanted faces produce
+// dead zones (marks land tilted into the trim, reading as "can't spray"). For
+// a maze-mapping tool we want flat ground marks anyway; real mesh geometry is
+// used only when the player directly faces a near vertical wall.
+const _floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _floorPt = new THREE.Vector3();
+const WALL_NORMAL_MAX_Y = 0.4; // |normal.y| below this counts as "wall-ish".
+
+// Spray the surface under the crosshair. Raycasts the current room group at
+// identity (so the world hit point/normal are already room-local), records the
+// mark, and rebuilds that room's mark mesh.
+function trySpray(): void {
+  if (!pointerLocked || usingDebugCam || !maze || !currentRoom) return;
+  const group = portalScene.getRoomGroup(currentRoomId);
+  if (!group) return;
+
+  // The render loop scratches group matrices and visibility per pass; pin the
+  // current room to identity + visible for a clean raycast, then restore.
+  // Group at identity ⇒ world coords == room-local coords throughout.
+  const savedVisible = group.visible;
+  group.matrix.identity();
+  group.visible = true;
+  group.updateMatrixWorld(true);
+
+  fpsCam.getWorldDirection(_sprayDir);
+  sprayRaycaster.set(fpsCam.position, _sprayDir);
+  sprayRaycaster.far = SPRAY_MAX_DIST;
+  const hits = sprayRaycaster.intersectObjects(collectSprayTargets(group), false);
+  const meshHit = hits[0];
+
+  group.visible = savedVisible;
+
+  // Floor-plane hit, bounded to the room footprint so aiming over a wall top
+  // doesn't drop a mark out in the void beyond the room.
+  let floorOk = false;
+  let floorDist = Infinity;
+  if (sprayRaycaster.ray.intersectPlane(_floorPlane, _floorPt)) {
+    const W = currentRoom.width * CELL;
+    const H = currentRoom.height * CELL;
+    if (_floorPt.x >= 0 && _floorPt.x <= W && _floorPt.z >= 0 && _floorPt.z <= H) {
+      floorDist = fpsCam.position.distanceTo(_floorPt);
+      floorOk = floorDist <= SPRAY_MAX_DIST;
+    }
+  }
+
+  // Decide between the real mesh hit and the flat floor. Default to floor;
+  // only take the mesh when it's a near vertical surface the player is facing
+  // (a wall), or when there's no floor hit at all (e.g. looking up at the
+  // ceiling).
+  let useMesh = false;
+  if (meshHit && meshHit.distance <= SPRAY_MAX_DIST) {
+    _sprayNormal.set(0, 1, 0);
+    if (meshHit.face) {
+      _sprayNormal.copy(meshHit.face.normal).transformDirection(meshHit.object.matrixWorld).normalize();
+    }
+    const wallish = Math.abs(_sprayNormal.y) < WALL_NORMAL_MAX_Y;
+    if (!floorOk || (wallish && meshHit.distance < floorDist)) useMesh = true;
+  } else if (!floorOk) {
+    return; // nothing in range
+  }
+
+  let px: number, py: number, pz: number;
+  if (useMesh) {
+    px = meshHit!.point.x; py = meshHit!.point.y; pz = meshHit!.point.z;
+    // _sprayNormal already set above.
+  } else {
+    px = _floorPt.x; py = _floorPt.y; pz = _floorPt.z;
+    _sprayNormal.set(0, 1, 0);
+  }
+
+  sprayLayer.add(currentRoomId, {
+    x: px, y: py, z: pz,
+    nx: _sprayNormal.x, ny: _sprayNormal.y, nz: _sprayNormal.z,
+    color: activeColor,
+  });
+  sprayMarks.apply(group, sprayLayer.get(currentRoomId));
+}
 
 let currentRoom: RoomTemplate3D | null = null;
 let maze: Maze3D | null = null;
@@ -731,6 +891,7 @@ function tick(now: number): void {
   // render — no mid-frame surprises.
   if (needsRebuild && maze) {
     portalScene.rebuild(maze);
+    reapplyMarks(); // rebuild dropped the mark meshes; re-attach from data.
     collectSolids();
     if (currentRoom) buildDebugOverlay(currentRoom);
     needsRebuild = false;
@@ -744,6 +905,16 @@ function tick(now: number): void {
   // at our speeds.
   const cross = detectCrossing();
   if (cross) teleportThrough(cross.doorway, cross.fraction);
+
+  // Continuous spray while LMB is held (throttled). The initial mark fires on
+  // mousedown; this paints the rest as the player moves/aims.
+  if (sprayHeld && pointerLocked && !usingDebugCam) {
+    const t = now / 1000;
+    if (t - lastSprayAt >= SPRAY_INTERVAL) {
+      trySpray();
+      lastSprayAt = t;
+    }
+  }
 
   syncCamera();
   syncRobot();
@@ -864,6 +1035,7 @@ function regenerate(seed: number, roomCount: number): GenerateResult3D | null {
   });
   maze = result.maze;
   lastSeed = seed;
+  sprayLayer.clear(); // new maze → drop old instance marks.
 
   // Prebuild a group per maze room so the portal renderer can flip them
   // visible/invisible per pass without re-loading GLBs each frame.
@@ -899,6 +1071,7 @@ function regenerate(seed: number, roomCount: number): GenerateResult3D | null {
 
 async function boot(): Promise<void> {
   resize();
+  setActiveColor(0);
   loadRobot();
 
   let ids: string[] = [];
