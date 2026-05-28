@@ -85,3 +85,12 @@ footer.hud code {
   padding: 1px 4px;
   color: var(--text);
 }
+#spray-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  vertical-align: -2px;
+  margin-left: 2px;
+}

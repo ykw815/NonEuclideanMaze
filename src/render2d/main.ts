@@ -9,9 +9,11 @@ import type { DoorwayDef, DoorSide } from '../core/doorway';
 import type { Maze } from '../core/mazeGraph';
 import { roomById, openDoorwaysFor, isDoorwayOpen, partnerOf, doorwayOnRoom } from '../core/mazeGraph';
 import { generateMaze } from '../core/generator';
+import { SprayLayer, SPRAY_COLORS, SPRAY_COLOR_COUNT, parseCellKey, type ColorIndex } from '../core/spray';
 
 const PIXELS_PER_TILE = 40;
 const PLAYER_SPRITE_ID = 318;       // Kenney 1-bit pack (transparent variant).
+const SPRAY_SPRITE_ID = 618;        // White spray mark (transparent variant); tinted per color.
 const BLOCKED_DOOR_SPRITE_ID = 550; // Locked-door sprite drawn over blocked doorways.
 const PLAYER_SPRITE_SIZE = 1.1;     // tile units; slightly larger than collision circle.
 const PORTAL_MAX_DEPTH = 6;         // how many rooms past the current one to render through portals.
@@ -45,6 +47,9 @@ interface State {
   lastTime: number;
   debug: boolean;
   debugInfo: DebugInfo;
+  spray: SprayLayer;
+  activeColor: ColorIndex;
+  sprayTints: HTMLCanvasElement[];      // #618 pre-tinted to each SPRAY_COLORS entry.
 }
 
 const state: State = {
@@ -56,7 +61,34 @@ const state: State = {
   lastTime: performance.now(),
   debug: false,
   debugInfo: { rooms: [], samples: [], frustums: [] },
+  spray: new SprayLayer(),
+  activeColor: 0,
+  sprayTints: [],
 };
+
+// Pre-render the white spray sprite (#618) tinted to each palette color, once
+// at load. `source-in` keeps the sprite's alpha shape but replaces its color.
+function buildSprayTints(sheet: HTMLImageElement): HTMLCanvasElement[] {
+  const { x: sx, y: sy } = tilePixelOffset(SPRAY_SPRITE_ID);
+  return SPRAY_COLORS.map((color) => {
+    const c = document.createElement('canvas');
+    c.width = TILE_SIZE;
+    c.height = TILE_SIZE;
+    const cx = c.getContext('2d')!;
+    cx.imageSmoothingEnabled = false;
+    cx.drawImage(sheet, sx, sy, TILE_SIZE, TILE_SIZE, 0, 0, TILE_SIZE, TILE_SIZE);
+    cx.globalCompositeOperation = 'source-in';
+    cx.fillStyle = color;
+    cx.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
+    return c;
+  });
+}
+
+function setActiveColor(c: ColorIndex): void {
+  state.activeColor = c;
+  const sw = document.getElementById('spray-swatch');
+  if (sw) sw.style.background = SPRAY_COLORS[c];
+}
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -116,6 +148,7 @@ async function loadMaze(roomCount: number): Promise<void> {
     roomCount,
     maxRetries: 30,
   });
+  state.spray.clear(); // new maze → drop old instance marks.
 
   const startInst = roomById(maze, maze.startRoomId)!;
   const spawn = pickSpawn(startInst.template);
@@ -287,6 +320,7 @@ function drawRoomAt(
   blockedDoors: DoorwayDef[],
   originX: number,
   originY: number,
+  marks?: ReadonlyMap<string, ColorIndex>,
 ): void {
   // Default floor.
   ctx.fillStyle = '#2c2f38';
@@ -304,6 +338,16 @@ function drawRoomAt(
         const { x: sx, y: sy } = tilePixelOffset(t);
         ctx.drawImage(tileset, sx, sy, TILE_SIZE, TILE_SIZE, originX + x, originY + y, 1, 1);
       }
+    }
+  }
+
+  // Spray marks on the floor (under walls / door sprites). Drawn in room-local
+  // space, so they follow portal + loop transforms for free.
+  if (marks && state.sprayTints.length) {
+    ctx.imageSmoothingEnabled = false;
+    for (const [key, color] of marks) {
+      const { cx, cy } = parseCellKey(key);
+      ctx.drawImage(state.sprayTints[color]!, originX + cx, originY + cy, 1, 1);
     }
   }
 
@@ -453,7 +497,7 @@ function renderMazeRecursive(
 
   // Draw THIS room on top of anything its children drew. The active clip
   // (this room's incoming frustum, if any) is still in effect.
-  drawRoomAt(ctx, room, open, blocked, originX, originY);
+  drawRoomAt(ctx, room, open, blocked, originX, originY, state.spray.get(roomId));
 
   // If this room is the player's actual current room and we got here via a
   // loop in the maze graph (depth > 0), render the player sprite at the
@@ -553,6 +597,18 @@ function drawDebugOverlay(ctx: CanvasRenderingContext2D): void {
 
 function update(dt: number): void {
   if (!state.mode) return;
+
+  // Spray the player's current cell while Space is held (hold = trail, tap =
+  // one cell). Maze mode only — marks are keyed by room instance.
+  if (state.keys.has('Space') && state.mode.kind === 'maze') {
+    state.spray.mark(
+      state.player.currentRoomId,
+      Math.floor(state.player.x),
+      Math.floor(state.player.y),
+      state.activeColor,
+    );
+  }
+
   let dx = 0, dy = 0;
   if (state.keys.has('KeyW') || state.keys.has('ArrowUp'))    dy -= 1;
   if (state.keys.has('KeyS') || state.keys.has('ArrowDown'))  dy += 1;
@@ -589,8 +645,17 @@ async function main(): Promise<void> {
       e.preventDefault();
       return;
     }
+    // Spray color: 1-6 picks directly, Q cycles to the next.
+    if (e.code >= 'Digit1' && e.code <= 'Digit6') {
+      setActiveColor((Number(e.code.slice(5)) - 1) as ColorIndex);
+      return;
+    }
+    if (e.code === 'KeyQ' && !e.repeat) {
+      setActiveColor(((state.activeColor + 1) % SPRAY_COLOR_COUNT) as ColorIndex);
+      return;
+    }
     state.keys.add(e.code);
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) || e.code === 'Space') e.preventDefault();
   });
   window.addEventListener('keyup', (e) => state.keys.delete(e.code));
   window.addEventListener('blur', () => state.keys.clear());
@@ -600,6 +665,8 @@ async function main(): Promise<void> {
     loadImage(TILESET_URL),
     loadImage(TILESET_TRANSPARENT_URL),
   ]);
+  state.sprayTints = buildSprayTints(state.tilesetTransparent);
+  setActiveColor(0);
 
   const params = new URLSearchParams(window.location.search);
   const singleRoom = params.get('room');

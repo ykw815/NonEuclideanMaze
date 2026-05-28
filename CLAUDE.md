@@ -26,7 +26,8 @@ and decide whether to include it in a larger game, and if so, which view.
 
 ## Current Status
 
-Phases 0–11 done. Phase 12 (Discord-demo polish) in progress.
+Phases 0–11 done (tagged `v1.0`). Phases 12–15 (spray-can + quest mechanic)
+planned — see Phase Plan.
 
 | Phase | State        | Notes                                                  |
 | ----- | ------------ | ------------------------------------------------------ |
@@ -37,7 +38,10 @@ Phases 0–11 done. Phase 12 (Discord-demo polish) in progress.
 | 9     | ✅ done      | 3D renderer baseline: single room, FPS pointer-lock, BVH mesh collision, robot model, Ctrl+Shift+D debug top-down |
 | 10    | ✅ done      | 3D maze generator (no NESW typing) + doorway-plane teleport with yaw rotation |
 | 11    | ✅ done      | Portal rendering: prebuilt per-room groups, depth-bounded BFS with LOS chain pruning, multi-pass render with global clip planes per pass, portal-continuity teleport, self-in-loop via layer toggle. **RTT alternative tried and reverted — see Decisions** |
-| 12    | 🚧 in progress | Discord-demo polish: lighting, regenerate UX, intro, README |
+| 12    | ⬜ planned   | Spray-can (2D): leave persistent floor marks for path mapping |
+| 13    | ⬜ planned   | Spray-can (3D): same mechanic, decal in three.js |
+| 14    | ⬜ planned   | Button + exit-door quest (2D): randomized-order timed button run |
+| 15    | ⬜ planned   | Button + exit-door quest (3D): same mechanic in first-person |
 
 ## Goals
 
@@ -49,14 +53,16 @@ Phases 0–11 done. Phase 12 (Discord-demo polish) in progress.
 > demo we plan to share with the Discord community — both for marketing and
 > to gather feedback on the mechanic, 2D-vs-3D preference, room-count vs
 > difficulty, and what gameplay element (puzzle, enemy, …) to layer on top.
-> Implementation rigor is unchanged, but visual/UX polish is back in scope
-> where it's cheap.
+
+> **Scope update (2026-05):** the core mechanic survived the prototype, so the
+> deferred gameplay layer is now in scope — a quest that *forces the player to
+> mentally map the maze graph*, plus a spray-can for marking. See "Quest / Goal
+> Mechanic" below. This is the focus of Phases 12–15.
 
 Explicitly **not** goals for the prototype:
 
-- Final game-loop, win conditions, narrative.
-- Tasks, tools (spray-can marker), exit doors, timers — these come later if the
-  mechanic survives the prototype.
+- Final game-loop, narrative, scoring/leaderboards.
+- Enemies, NPCs, sound.
 
 ## Decisions (locked in)
 
@@ -96,6 +102,10 @@ Explicitly **not** goals for the prototype:
 | 3D player POV      | First-person. Debug top-down: **Ctrl+Shift+D** runtime toggle (no URL flag — preserves bug state on screen) |
 | 3D editor views    | **(a)** top-down orthographic for placement (primary); **(b)** free-orbit perspective preview (read-only) |
 | 3D portal render   | **Per-pass global clipping planes** (4 planes from camera + doorway rect, applied via `renderer.clippingPlanes` per recursion pass). Chosen over RTT after RTT trial shipped buggy (see "Reverted approaches") |
+| Quest goal         | **Button-run**: press N buttons in a per-attempt **randomized order**, each within a timed budget, to unlock the exit door. Randomized order forces learning every inter-button path |
+| Quest timer        | Per-leg budget = `shortestWalkablePath(prev → target) / walkSpeed × 1.5`. Fail → reset buttons + redraw order; maze layout is kept (not regenerated) |
+| Difficulty         | **Easy / Normal / Hard**, chosen on the homepage. Scales button count **and** total room count together |
+| Spray-can marks    | Runtime per-maze-instance state (NOT room-template data). Marks belong to a room *instance* (`RoomInstance.id`) so non-Euclidean loops AND reused templates show them independently. **Non-erasable**, one mark per cell (last wins), **6 colors** (Red/Green/Blue/Cyan/Purple/Yellow) shared with quest buttons. **Space** to spray (hold = trail), **1–6** direct color, **Q** cycles |
 
 ## Glossary
 
@@ -232,6 +242,93 @@ Semantics:
 - **Doorways**: authors must leave the doorway's cell-edge un-walled. No gate
   mesh auto-placed; `gate.glb` is exposed as a decorative `wall` if wanted.
 - **No auto-snap** for deco placement — author tunes height manually.
+
+## Quest / Goal Mechanic (Phases 12–15)
+
+The prototype's open question — "is the mechanic fun?" — is answered well enough
+to share. The next question is whether a *goal that requires learning the maze*
+makes it compelling. Aimless wandering doesn't force the player to build a mental
+model; the quest below does.
+
+### Why this design forces mapping
+
+In a non-Euclidean maze there is no spatial map to memorize — only a **graph**
+("from the button room, take the red door, then second left"). The quest is
+built around randomized button order so the player must learn the path between
+*every* pair of buttons, not just one fixed route they can rediscover each run.
+
+### Button-run quest
+
+- The maze contains **N button rooms** (buttons labelled `1..N`) and **one exit
+  room** with a door that starts locked.
+- At the start of each attempt, a **random permutation** of the buttons is the
+  required press order. The HUD shows only the **current target** button number.
+- The player must reach and press buttons in that order. Pressing the correct
+  next button advances the target; pressing any other button does nothing.
+- **Per-leg timer**: when the current target is revealed, a countdown starts.
+  Budget = `shortestWalkablePath(currentButton → targetButton) / walkSpeed × 1.5`
+  — the 1.5× slack keeps the *first* discovery runs from being unwinnable while
+  still rewarding an efficient learned route. (The first leg's budget is measured
+  from the player's spawn / the start trigger.)
+- **Failure** (timer hits zero): all buttons reset, a **new random order** is
+  drawn, and the run restarts. The maze layout itself does NOT regenerate — the
+  player keeps the map they've been building.
+- **Success** (all N pressed in time): the exit door unlocks. Reaching the exit
+  door wins the attempt.
+
+### Difficulty (selected on the homepage)
+
+Three presets chosen from `index.html` before entering a maze. Each scales button
+count and total room count together (more buttons + bigger maze = longer, less
+familiar paths). Starting numbers (tunable during playtesting):
+
+| Difficulty | Buttons (N) | Room count |
+| ---------- | ----------- | ---------- |
+| Easy       | 3           | small      |
+| Normal     | 4–5         | medium     |
+| Hard       | 6+          | large      |
+
+### Spray-can (marking)
+
+A tool that leaves **persistent marks** on floors so the player can annotate
+routes ("button 2 is through here"). Marks are per-maze-instance runtime state,
+not room-template data, and survive room revisits (including non-Euclidean
+loops — a mark belongs to a room *instance*).
+
+Locked decisions:
+
+- **Non-erasable** — keep it simple. (No erase tool, no mark cap for now.)
+- **6 colors**, indices 0–5: Red, Green, Blue, Cyan, Purple, Yellow. These are
+  the same palette the quest buttons use, so a player can color-code marks to
+  buttons ("yellow mark = path toward button yellow").
+- **One mark per cell, last spray wins** (cell-snapped, bounded memory, reads
+  cleanly as a map). Not free sub-cell splats.
+- **Input**: hold **Space** to paint a trail of cells as you walk (tap = one
+  cell); number keys **1–6** pick the active color directly, **Q** cycles to the
+  next color; HUD shows the current swatch. (Space chosen over F — easier to hold
+  alongside WASD.)
+- **Storage** (shared core, both renderers): `Map<roomInstanceId,
+  Map<cellKey, colorIndex>>`. Keyed by *instance* id (`RoomInstance.id`), so two
+  reused copies of the same template — used at high difficulty to confuse the
+  player — keep independent marks. Cleared on a brand-new maze; kept across a
+  quest-fail reset (layout is kept, so marks are too).
+
+- **2D**: spray-mark sprite is tile **#618** (white, in the transparent sheet),
+  **tinted** to the active color (6 pre-tinted offscreen canvases built at load
+  via `source-in` compositing). Drawn cell-sized in room-local space so portal +
+  loop transforms come for free.
+- **3D**: project a decal onto the floor the player is aiming at.
+
+### Open design points (decide during phase planning)
+
+- **Distance metric for the timer**: graph-hops vs. true A* walkable-meters.
+  Leaning toward A* over the connected maze's walkable space for fairness, but
+  graph-hop × per-hop-constant may be good enough and far cheaper.
+- **Authoring buttons/exit**: dedicated special room templates the generator is
+  forced to include (button-room ×N + exit-room ×1), each tagging its
+  interactive cell — vs. a generic "interactive feature" overlay on any cell.
+  Lean: dedicated special rooms, simplest to guarantee inclusion + balance.
+- **Spray-can mark cap / erase**: whether marks are unlimited and erasable.
 
 ## Project Structure
 
@@ -381,7 +478,10 @@ pruning — in three.js. Implementation in `src/render3d/{main,portalScene,porta
 | Phase | Output                                                                   |
 | ----- | ------------------------------------------------------------------------ |
 | 0–11  | done — see Current Status                                                |
-| 12    | Polish for Discord demo: lighting, regenerate UX, intro page, README     |
+| 12    | Spray-can (2D): runtime mark layer, paint on cell, persists per room instance |
+| 13    | Spray-can (3D): decal projected onto aimed surface, same persistence model |
+| 14    | Button + exit-door quest (2D): special button/exit rooms, randomized-order timed run, difficulty select, win state |
+| 15    | Button + exit-door quest (3D): same quest logic in first-person; reuse shared quest core |
 
 ## Asset Plan
 
@@ -497,13 +597,12 @@ Kept here so the rationale survives — no implementation detail, just the why.
   clicks (left/right/perimeter).
 - **`name` field on rooms.** Not needed; `id` is sufficient.
 
-## Out of Scope (for prototype)
+## Out of Scope
 
-Deferred until after the mechanic is validated:
+Still deferred (the button-run quest + spray-can graduated INTO scope as
+Phases 13–16 — see "Quest / Goal Mechanic"):
 
-- Task system (push buttons in order, exit conditions).
-- Tools (spray-can to leave wall/floor marks).
-- Timers, scoring, win/lose states.
+- Final game-loop / narrative; scoring, leaderboards.
 - Enemies, NPCs.
 - Sound.
 - Mobile / touch input.
