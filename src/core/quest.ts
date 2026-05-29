@@ -5,22 +5,28 @@
 // of switches — the point of a non-Euclidean maze you can't spatially memorize.
 //
 // This module is renderer-agnostic: it owns the state machine + the timer's
-// distance estimate. Renderers feed it events (pressSwitch / tryExit / tick) and
-// read its state to draw the HUD and the switch/exit tile states.
+// distance estimate, and talks to the maze only through the small structural
+// `QuestMazeView` below. The 2D and 3D renderers each adapt their own maze type
+// (and their own way of marking the interactive cell) — the core imports
+// neither `Maze` nor `Maze3D`.
 
-import type { Maze } from './mazeGraph';
-import { openDoorwaysFor, partnerOf, roomById } from './mazeGraph';
 import type { DoorwayDef } from './doorway';
-import type { RoomTemplate } from './roomTemplate';
 import type { ColorIndex } from './spray';
 
-// Special-room conventions (see CLAUDE.md "Button-run quest").
-export const SWITCH_TEMPLATE_IDS = ['switch-room', 'switch-room-2'];
-export const EXIT_TEMPLATE_ID = 'exit-room';
-export const SWITCH_TILE = 493;       // untoggled switch glyph (recolored per switch color)
-export const SWITCH_TILE_ON = 494;    // toggled switch glyph
-export const EXIT_TILE_LOCKED = 552;  // locked exit door
-export const EXIT_TILE_OPEN = 551;    // unlocked exit door
+// Minimal view of a maze the quest needs: room dimensions + doorways for the
+// distance graph, and the connectivity lookups. Both renderers' maze types
+// satisfy this with a one-line adapter.
+export interface QuestRoomView {
+  id: number;
+  width: number;   // template units (tiles in 2D, cells in 3D)
+  height: number;
+  doorways: readonly DoorwayDef[];
+}
+export interface QuestMazeView {
+  rooms: readonly QuestRoomView[];
+  openDoorways(roomId: number): readonly DoorwayDef[];
+  partner(roomId: number, doorwayId: string): { roomId: number; doorwayId: string } | null;
+}
 
 export interface SwitchInfo {
   roomId: number;
@@ -28,30 +34,17 @@ export interface SwitchInfo {
 }
 
 export interface QuestConfig {
-  maze: Maze;
+  maze: QuestMazeView;
   switches: SwitchInfo[];
   exitRoomId: number;
-  walkSpeed: number; // world units / sec (tiles for 2D, meters for 3D)
+  // World units / sec, in the SAME units as room width/height (tiles/s for 2D,
+  // cells/s for 3D — i.e. m/s ÷ 4). Keeps the distance graph honest.
+  walkSpeed: number;
   margin: number;    // per-leg budget multiplier (slack)
   rng?: () => number;
 }
 
 export type QuestPhase = 'idle' | 'running' | 'won';
-
-// Find the first cell painted with `tileId` in a template (the interactive
-// cell). Returns null if absent.
-export function findTileCell(
-  room: RoomTemplate,
-  tileId: number,
-): { cx: number; cy: number } | null {
-  for (let y = 0; y < room.tiles.length; y++) {
-    const r = room.tiles[y]!;
-    for (let x = 0; x < r.length; x++) {
-      if (r[x] === tileId) return { cx: x, cy: y };
-    }
-  }
-  return null;
-}
 
 function shuffle<T>(arr: T[], rng: () => number): void {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -60,8 +53,8 @@ function shuffle<T>(arr: T[], rng: () => number): void {
   }
 }
 
-// Midpoint of a doorway's opening in template-local tile coords.
-function doorwayMidpoint(d: DoorwayDef, room: RoomTemplate): { x: number; y: number } {
+// Midpoint of a doorway's opening in template-local coords.
+function doorwayMidpoint(d: DoorwayDef, room: QuestRoomView): { x: number; y: number } {
   const c = d.position + d.width / 2;
   switch (d.side) {
     case 'N': return { x: c, y: 0 };
@@ -81,24 +74,23 @@ type Adjacency = Map<string, Array<[string, number]>>;
 const centerKey = (roomId: number): string => `c${roomId}`;
 const doorKey = (roomId: number, doorwayId: string): string => `d${roomId}|${doorwayId}`;
 
-function buildDistanceGraph(maze: Maze): Adjacency {
+function buildDistanceGraph(view: QuestMazeView): Adjacency {
   const adj: Adjacency = new Map();
   const add = (a: string, b: string, w: number): void => {
     let list = adj.get(a);
     if (!list) { list = []; adj.set(a, list); }
     list.push([b, w]);
   };
-  for (const r of maze.rooms) {
-    const t = r.template;
-    const cx = t.width / 2, cy = t.height / 2;
+  for (const r of view.rooms) {
+    const cx = r.width / 2, cy = r.height / 2;
     const cKey = centerKey(r.id);
-    for (const d of openDoorwaysFor(maze, r.id)) {
-      const mid = doorwayMidpoint(d, t);
+    for (const d of view.openDoorways(r.id)) {
+      const mid = doorwayMidpoint(d, r);
       const w = Math.hypot(cx - mid.x, cy - mid.y);
       const dKey = doorKey(r.id, d.id);
       add(cKey, dKey, w);
       add(dKey, cKey, w);
-      const partner = partnerOf(maze, r.id, d.id);
+      const partner = view.partner(r.id, d.id);
       // Seam between paired doorways has zero length. Added from both ends as we
       // visit each room, which is harmless (Dijkstra ignores the duplicate).
       if (partner) add(dKey, doorKey(partner.roomId, partner.doorwayId), 0);
@@ -198,7 +190,7 @@ export class Quest {
     this.timeLeft = this.legBudget;
   }
 
-  // Player stepped onto a switch's cell. Idle → begin (this is the free start).
+  // Player reached a switch's marker. Idle → begin (this is the free start).
   // Running → advances only if it's the current target; any other switch is a
   // no-op. Returns true if it advanced state (for an optional SFX/flash hook).
   pressSwitch(roomId: number): boolean {
@@ -230,7 +222,7 @@ export class Quest {
     return true;
   }
 
-  // Player stepped onto the exit cell. Wins only if the door is unlocked.
+  // Player reached the exit marker. Wins only if the door is unlocked.
   tryExit(roomId: number): boolean {
     if (this.phase !== 'running') return false;
     if (!this.targetIsExit || roomId !== this.cfg.exitRoomId) return false;

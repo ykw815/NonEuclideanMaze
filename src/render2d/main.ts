@@ -10,12 +10,25 @@ import type { Maze } from '../core/mazeGraph';
 import { roomById, openDoorwaysFor, isDoorwayOpen, partnerOf, doorwayOnRoom } from '../core/mazeGraph';
 import { generateMaze, type SpecialRooms } from '../core/generator';
 import { SprayLayer, SPRAY_COLORS, SPRAY_COLOR_COUNT, parseCellKey, type ColorIndex } from '../core/spray';
-import {
-  Quest, findTileCell,
-  SWITCH_TEMPLATE_IDS, EXIT_TEMPLATE_ID,
-  SWITCH_TILE, SWITCH_TILE_ON, EXIT_TILE_LOCKED, EXIT_TILE_OPEN,
-  type SwitchInfo,
-} from '../core/quest';
+import { Quest, type SwitchInfo, type QuestMazeView } from '../core/quest';
+
+// 2D special-room conventions: the generator force-includes these templates and
+// tags the interactive cell by tile id (the quest core stays unit/tile-agnostic).
+const SWITCH_TEMPLATE_IDS = ['switch-room', 'switch-room-2'];
+const EXIT_TEMPLATE_ID = 'exit-room';
+const SWITCH_TILE = 493;       // untoggled switch glyph (recolored per switch color)
+const SWITCH_TILE_ON = 494;    // toggled switch glyph
+const EXIT_TILE_LOCKED = 552;  // locked exit door
+const EXIT_TILE_OPEN = 551;    // unlocked exit door
+
+// First cell painted with `tileId` (the interactive cell), or null.
+function findTileCell(room: RoomTemplate, tileId: number): { cx: number; cy: number } | null {
+  for (let y = 0; y < room.tiles.length; y++) {
+    const r = room.tiles[y]!;
+    for (let x = 0; x < r.length; x++) if (r[x] === tileId) return { cx: x, cy: y };
+  }
+  return null;
+}
 
 const PIXELS_PER_TILE = 40;
 const PLAYER_SPRITE_ID = 318;       // Kenney 1-bit pack (transparent variant).
@@ -239,9 +252,16 @@ async function loadMaze(roomCount: number): Promise<void> {
       .filter((r) => r.role === 'switch')
       .map((r) => ({ roomId: r.id, color: (r.switchColor ?? 0) as ColorIndex }));
     const exit = maze.rooms.find((r) => r.role === 'exit');
+    const view: QuestMazeView = {
+      rooms: maze.rooms.map((r) => ({
+        id: r.id, width: r.template.width, height: r.template.height, doorways: r.template.doorways,
+      })),
+      openDoorways: (id) => openDoorwaysFor(maze, id),
+      partner: (id, did) => partnerOf(maze, id, did),
+    };
     state.quest = exit && switches.length
       ? new Quest({
-          maze, switches, exitRoomId: exit.id,
+          maze: view, switches, exitRoomId: exit.id,
           walkSpeed: state.player.speed, margin: questParams.margin,
         })
       : null;

@@ -26,6 +26,9 @@ import type { Maze3D, RoomInstance3D, Connection3D, DoorwayRef3D } from './mazeG
 export interface GenerateOptions3D {
   pool: RoomTemplate3D[];
   roomCount: number;
+  // Draw rooms WITH replacement from the start (allow repeats even before the
+  // pool is exhausted). Default false = without replacement until exhausted.
+  forceRedraw?: boolean;
   maxRetries?: number;
   maxTwoOptIters?: number;
   rng?: () => number;
@@ -163,7 +166,7 @@ function twoOptImprove(
 }
 
 export function generateMaze3D(opts: GenerateOptions3D): GenerateResult3D {
-  const { pool } = opts;
+  const { pool, forceRedraw } = opts;
   if (pool.length === 0) throw new Error('Cannot generate a 3D maze with an empty pool.');
   const roomCount = Math.max(1, opts.roomCount);
   const maxRetries = opts.maxRetries ?? 25;
@@ -181,7 +184,7 @@ export function generateMaze3D(opts: GenerateOptions3D): GenerateResult3D {
     const pickOrder = pool.map((_, i) => i);
     shuffle(pickOrder, rng);
     for (let i = 0; i < roomCount; i++) {
-      const template = i < pickOrder.length
+      const template = (!forceRedraw && i < pickOrder.length)
         ? pool[pickOrder[i]!]!
         : pool[pickIndex(rng, pool.length)]!;
       rooms.push({ id: i, template });
@@ -225,6 +228,28 @@ export function generateMaze3D(opts: GenerateOptions3D): GenerateResult3D {
     twoOptSwaps: totalSwaps,
     connected: false,
   };
+}
+
+// Quest tagging (Phase 15): mark `switchCount` random non-start rooms as
+// switches (colors 0..N-1) and one more as the exit. 3D has no special room
+// templates — any pool room can hold a procedural marker — so this is pure
+// post-generation tagging. Mutates the maze's RoomInstance3D entries in place.
+export function assignQuestRoles(
+  maze: Maze3D,
+  switchCount: number,
+  rng: () => number = Math.random,
+): void {
+  for (const r of maze.rooms) { delete r.role; delete r.switchColor; }
+  const candidates = maze.rooms.filter((r) => r.id !== maze.startRoomId);
+  shuffle(candidates, rng);
+  // Leave at least one candidate for the exit.
+  const n = Math.min(Math.max(0, switchCount), Math.max(0, candidates.length - 1));
+  for (let i = 0; i < n; i++) {
+    candidates[i]!.role = 'switch';
+    candidates[i]!.switchColor = i;
+  }
+  const exit = candidates[n];
+  if (exit) exit.role = 'exit';
 }
 
 // Tiny seedable PRNG (mulberry32). Cheap, decent quality for our use case,

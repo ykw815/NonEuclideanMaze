@@ -27,8 +27,8 @@ and decide whether to include it in a larger game, and if so, which view.
 ## Current Status
 
 Phases 0–11 done (tagged `v1.0`). Phase 12 (2D spray-can) + Phase 13 (3D
-spray-can) done. Phase 14 (2D button-run quest) in progress; Phase 15 (3D
-quest) planned — see Phase Plan.
+spray-can) done. Phase 14 (2D button-run quest) + Phase 15 (3D button-run
+quest) done. The prototype's quest layer is complete on both renderers.
 
 | Phase | State        | Notes                                                  |
 | ----- | ------------ | ------------------------------------------------------ |
@@ -41,8 +41,8 @@ quest) planned — see Phase Plan.
 | 11    | ✅ done      | Portal rendering: prebuilt per-room groups, depth-bounded BFS with LOS chain pruning, multi-pass render with global clip planes per pass, portal-continuity teleport, self-in-loop via layer toggle. **RTT alternative tried and reverted — see Decisions** |
 | 12    | ✅ done      | Spray-can (2D): tinted #618 marks per instance, hold Space, 1-6/Q color |
 | 13    | ✅ done      | Spray-can (3D): LMB raycast (hold=trail), InstancedMesh quads per room group, 1-6/Q color, floor-plane default, **sprays through portals** (LOS-gated) |
-| 14    | 🚧 in progress | Button-run quest (2D): switch/exit special rooms, free-first + random chain, per-leg timer, URL-param difficulty, win state |
-| 15    | ⬜ planned   | Button + exit-door quest (3D): same mechanic in first-person |
+| 14    | ✅ done      | Button-run quest (2D): switch/exit special rooms, free-first + random chain, per-leg timer, URL-param difficulty, win state |
+| 15    | ✅ done      | Button-run quest (3D): shared `quest.ts` via `QuestMazeView`, procedural switch/exit markers, proximity activation, same URL-param difficulty + win overlay |
 
 ## Goals
 
@@ -106,7 +106,7 @@ Explicitly **not** goals for the prototype:
 | Quest goal         | **Button-run** (in-game "switches"): press a freely-chosen first switch, then a per-attempt **random chain** over the rest within a timed budget, then reach the exit. Switches identified by **color** (≤6). Random chain forces learning every inter-switch path |
 | Quest timer        | Per-leg budget = `roomGraphDist(prev → target) / walkSpeed × margin` (Dijkstra over room-center + doorway nodes, see Quest section). No timer before the first press. Fail → idle/reset + redraw chain; maze layout kept (not regenerated) |
 | Difficulty         | **No renderer concept** — homepage links pass URL params (`n` rooms, `s` switches, `m` margin, `redraw`). Scales switch count **and** room count together |
-| Player speed (2D)  | **Uniform, no sprint** (removed for honest timers); base raised 50% to 6.75 tiles/s |
+| Player speed       | **Uniform, no sprint** (removed both renderers for honest timers). 2D base raised 50% to 6.75 tiles/s; 3D raised 50% to 6 m/s (= 1.5 cells/s for the timer graph) |
 | Spray-can marks    | Runtime per-maze-instance state (NOT room-template data). Marks belong to a room *instance* (`RoomInstance.id`) so non-Euclidean loops AND reused templates show them independently. **Non-erasable**, one mark per cell (last wins), **6 colors** (Red/Green/Blue/Cyan/Purple/Yellow) shared with quest buttons. **Space** to spray (hold = trail), **1–6** direct color, **Q** cycles |
 
 ## Glossary
@@ -314,6 +314,34 @@ pool runs out.) The exit room is always exactly 1; normal filler = `n - s - 1`.
 Player speed is **uniform** (no sprint) so the budget is honest; 2D base speed
 was raised 50% (4.5 → 6.75 tiles/s) when sprint was removed.
 
+### 3D quest (Phase 15) — procedural markers, proximity activation
+
+Same `src/core/quest.ts` state machine + timer, reused via a structural
+`QuestMazeView` adapter (so the core no longer imports the 2D `Maze`; each
+renderer adapts its own maze). Timer units: 3D passes walkSpeed in **cells/s**
+(`moveSpeed_m / 4`) so the cell-based distance graph stays honest.
+
+Locked decisions (chosen over the authored-room alternative):
+
+- **No authored 3D special rooms.** The kits have no button/lever prop, so
+  switches/exit are **procedural markers** dropped by the renderer. The 3D
+  generator tags `N` random pool instances as switches (color 0..N-1) + 1 as
+  exit (never the start room) — post-generation, no template force-inclusion.
+- **Switch marker**: a **half-transparent** glowing cylinder tinted to its
+  palette color at the switch room's **center cell**, dimmed once pressed
+  (see-through so it doesn't block the view / is walk-through). **Exit marker**:
+  a solid gate ring at the exit room center, **dark grey (locked) → white
+  (unlocked)** — grey/white reads as closed/open without red/green ambiguity.
+  Both are
+  children of the room `THREE.Group`, so they ride portal/loop transforms and
+  are even visible through doorways (re-attached after each scene rebuild, like
+  spray marks).
+- **Activation by proximity**: walking within ~1.5 m of a switch (or the
+  unlocked exit) presses it, edge-triggered — the FPS analog of 2D's
+  step-onto-cell. No key (LMB is spray). HUD swatch + countdown + win overlay
+  ported from 2D. Difficulty via the same `n/s/m/redraw` URL params + homepage
+  links.
+
 ### Spray-can (marking)
 
 A tool that leaves **persistent marks** on floors so the player can annotate
@@ -421,12 +449,12 @@ NonEuclideanMaze/
       room3dLoader.ts       # fetch + normalize from /api/rooms3d
       manifests/            # generated; dungeon.json, space.json, furniture.json
       manifest.ts           # types + load helper
-      generator3d.ts        # simplified pairing (no NESW constraint)
+      generator3d.ts        # simplified pairing (no NESW); assignQuestRoles + forceRedraw
       scene3d.ts            # CELL constant + shared scene helpers
     editor/                 # 2D room designer
     editor3d/               # 3D room designer
     render2d/               # 2D renderer
-    render3d/               # 3D renderer (main.ts + portalScene.ts + portalGeom.ts)
+    render3d/               # 3D renderer (main.ts + portalScene.ts + portalGeom.ts + sprayMarks.ts + questMarkers.ts)
   rooms/                    # 2D room templates (JSON)
   rooms3d/                  # 3D room templates (JSON)
 ```

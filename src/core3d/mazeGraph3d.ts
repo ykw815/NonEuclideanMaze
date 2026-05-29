@@ -13,6 +13,11 @@ import type { DoorwayDef } from '../core/doorway';
 export interface RoomInstance3D {
   id: number;
   template: RoomTemplate3D;
+  // Quest tagging (Phase 15). Unlike 2D, 3D has no special room templates — the
+  // generator tags random existing instances post-generation and the renderer
+  // drops procedural markers (glowing pillar / gate) at the room center.
+  role?: 'switch' | 'exit';
+  switchColor?: number; // ColorIndex (0..5) when role === 'switch'
 }
 
 export interface DoorwayRef3D {

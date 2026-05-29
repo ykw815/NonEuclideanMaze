@@ -20,6 +20,7 @@ import { loadRoom3D, loadRoom3DList } from '../core3d/room3dLoader';
 import type { RoomTemplate3D } from '../core3d/roomTemplate3d';
 import {
   generateMaze3D,
+  assignQuestRoles,
   mulberry32,
   type GenerateResult3D,
 } from '../core3d/generator3d';
@@ -35,6 +36,8 @@ import { PortalScene, type VisibleRoom } from './portalScene';
 import { portalLocalTransform, lineThroughRect } from './portalGeom';
 import { SprayLayer3D, SPRAY_COLORS, SPRAY_COLOR_COUNT, type ColorIndex } from '../core/spray';
 import { SprayMarksRenderer } from './sprayMarks';
+import { Quest, type SwitchInfo, type QuestMazeView } from '../core/quest';
+import { QuestMarkers, type MarkerSpec } from './questMarkers';
 
 // Plug three-mesh-bvh into three.js. Mesh.raycast becomes BVH-accelerated;
 // BufferGeometry gets computeBoundsTree()/disposeBoundsTree() so we can
@@ -50,8 +53,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const EYE_HEIGHT = 1.6;     // meters
 const PLAYER_RADIUS = 0.4;  // meters
-const WALK_SPEED = 4;       // m/s
-const SPRINT_MULT = 1.8;
+const WALK_SPEED = 6;       // m/s (uniform — no sprint, for honest quest timers)
 const MOUSE_SENS = 0.0022;  // radians per CSS pixel of mouse movement
 const PITCH_LIMIT = Math.PI / 2 - 0.01;
 
@@ -75,7 +77,7 @@ const SPRAY_MAX_DIST = 30;
 // Portal recursion bound. Depth N means the player sees through up to N
 // chained doorways. 4 is plenty for a sense of "this maze is weird"
 // without spending too many render passes per frame.
-const MAX_PORTAL_DEPTH = 4;
+const MAX_PORTAL_DEPTH = 5;
 // Per-axis subdivisions when sampling a candidate doorway for LOS
 // pruning. 3 = 9 samples (3×3 grid) — generous enough that thin slivers
 // of visibility still trigger recursion.
@@ -429,8 +431,8 @@ function updateMovement(dt: number): void {
   const len = Math.hypot(mx, mz);
   mx /= len; mz /= len;
 
-  const speed = WALK_SPEED * (keysDown.has('shift') ? SPRINT_MULT : 1);
-  const step = speed * dt;
+  // Uniform speed — no sprint (keeps the quest's per-leg timer honest, same as 2D).
+  const step = WALK_SPEED * dt;
 
   // Yaw-relative forward / right. Camera default forward = -Z; after a
   // yaw rotation Y by `yaw`, world-forward = (-sin(yaw), 0, -cos(yaw)).
@@ -498,6 +500,92 @@ function setActiveColor(c: ColorIndex): void {
   if (cross) cross.style.background = SPRAY_COLORS[c];
 }
 
+// --- Quest (Phase 15): procedural markers + proximity activation ---------
+const questMarkers = new QuestMarkers();
+let quest: Quest | null = null;
+// The current room while the player stands inside its marker radius — used to
+// edge-trigger one press per approach (the FPS analog of 2D's step-onto-cell).
+let lastQuestRoom: number | null = null;
+// Difficulty from URL params (homepage links set them); persists across regen.
+const questParams = { switchCount: 0, margin: 1.5, forceRedraw: false };
+const ACTIVATE_RADIUS = 2.0; // meters — half a cell; walk up to the marker.
+
+// Re-attach quest markers to the room groups from live quest state. Called
+// after every scene rebuild and whenever a press/fail changes a marker's look.
+function reapplyQuestMarkers(): void {
+  if (!maze) return;
+  for (const inst of maze.rooms) {
+    const g = portalScene.getRoomGroup(inst.id);
+    if (!g) continue;
+    let spec: MarkerSpec | null = null;
+    if (inst.role === 'switch') {
+      spec = { role: 'switch', color: (inst.switchColor ?? 0) as ColorIndex, on: quest?.isSwitchPressed(inst.id) ?? false };
+    } else if (inst.role === 'exit') {
+      spec = { role: 'exit', color: 0, on: quest?.isExitUnlocked() ?? false };
+    }
+    questMarkers.apply(g, spec, (inst.template.width * CELL) / 2, (inst.template.height * CELL) / 2);
+  }
+}
+
+// Proximity-activate the current room's switch/exit marker (edge-triggered),
+// advance the per-leg timer, and refresh the HUD / win overlay.
+function handleQuest3D(dt: number): void {
+  if (!quest || !maze) return;
+  const inst = roomById3D(maze, currentRoomId);
+  let inside: number | null = null;
+  if (inst?.role) {
+    const cx = (inst.template.width * CELL) / 2;
+    const cz = (inst.template.height * CELL) / 2;
+    if (Math.hypot(player.position.x - cx, player.position.z - cz) <= ACTIVATE_RADIUS) {
+      inside = currentRoomId;
+    }
+  }
+  if (inside !== null && inside !== lastQuestRoom) {
+    const changed = inst!.role === 'switch' ? quest.pressSwitch(inside) : quest.tryExit(inside);
+    if (changed) reapplyQuestMarkers();
+  }
+  lastQuestRoom = inside;
+
+  if (quest.tick(dt) === 'fail') {
+    reapplyQuestMarkers();
+    refreshStatus();
+  }
+  if (quest.phase === 'won') showWin();
+  updateQuestHud3D();
+}
+
+// Quest HUD (target swatch + countdown bar). Hidden when no quest / on win.
+function updateQuestHud3D(): void {
+  const panel = document.getElementById('quest');
+  const msg = document.getElementById('quest-msg');
+  const bar = document.getElementById('quest-bar') as HTMLElement | null;
+  const timer = document.getElementById('quest-timer') as HTMLElement | null;
+  if (!panel || !msg || !bar || !timer) return;
+
+  if (!quest || quest.phase === 'won') { panel.classList.add('hidden'); return; }
+  panel.classList.remove('hidden');
+
+  if (quest.phase === 'idle') {
+    msg.innerHTML = `Walk into any switch to begin — find all <b>${quest.switchCount}</b>`;
+    timer.style.visibility = 'hidden';
+    return;
+  }
+  timer.style.visibility = 'visible';
+  const secs = `<span class="qsecs">${quest.timeLeft.toFixed(1)}s</span>`;
+  if (quest.targetIsExit) {
+    msg.innerHTML = `Reach the <b>EXIT</b> gate! ${secs}`;
+  } else if (quest.targetColor !== null) {
+    const sw = `<span class="qswatch" style="background:${SPRAY_COLORS[quest.targetColor]}"></span>`;
+    msg.innerHTML = `Next switch: ${sw} ${secs}`;
+  }
+  const frac = quest.legBudget > 0 ? Math.max(0, Math.min(1, quest.timeLeft / quest.legBudget)) : 0;
+  bar.style.width = `${(frac * 100).toFixed(1)}%`;
+  bar.style.background = frac > 0.33 ? '#40e060' : '#ff4040';
+}
+
+function showWin(): void { document.getElementById('win-overlay')?.classList.remove('hidden'); }
+function hideWin(): void { document.getElementById('win-overlay')?.classList.add('hidden'); }
+
 // Re-attach mark meshes to the (possibly freshly rebuilt) room groups. Mark
 // DATA lives in sprayLayer; the meshes are children of room groups, which get
 // recreated on every portalScene.rebuild (maze regen + asset streaming).
@@ -517,6 +605,7 @@ function collectSprayTargets(group: THREE.Object3D): THREE.Mesh[] {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     if (m.userData.sprayMarks === true) return;
+    if (m.userData.questMarker === true) return;
     if (m.userData.placeholder === true) return;
     out.push(m);
   });
@@ -945,6 +1034,7 @@ function tick(now: number): void {
   if (needsRebuild && maze) {
     portalScene.rebuild(maze);
     reapplyMarks(); // rebuild dropped the mark meshes; re-attach from data.
+    reapplyQuestMarkers(); // ditto for quest markers.
     collectSolids();
     if (currentRoom) buildDebugOverlay(currentRoom);
     needsRebuild = false;
@@ -958,6 +1048,9 @@ function tick(now: number): void {
   // at our speeds.
   const cross = detectCrossing();
   if (cross) teleportThrough(cross.doorway, cross.fraction);
+
+  // Quest must advance every frame (timer ticks even while standing still).
+  handleQuest3D(dt);
 
   // Continuous spray while LMB is held (throttled). The initial mark fires on
   // mousedown; this paints the rest as the player moves/aims.
@@ -1084,15 +1177,43 @@ function regenerate(seed: number, roomCount: number): GenerateResult3D | null {
   const result = generateMaze3D({
     pool: templatePool,
     roomCount,
+    forceRedraw: questParams.forceRedraw,
     rng,
   });
-  maze = result.maze;
+  const m = result.maze;
+  maze = m;
   lastSeed = seed;
   sprayLayer.clear(); // new maze → drop old instance marks.
+
+  // Quest tagging + state (Phase 15). 3D has no special room templates — tag
+  // random rooms as switches/exit post-generation and drop procedural markers.
+  quest = null;
+  lastQuestRoom = null;
+  hideWin();
+  if (questParams.switchCount > 0) {
+    assignQuestRoles(m, questParams.switchCount, rng);
+    const switches: SwitchInfo[] = m.rooms
+      .filter((r) => r.role === 'switch')
+      .map((r) => ({ roomId: r.id, color: (r.switchColor ?? 0) as ColorIndex }));
+    const exit = m.rooms.find((r) => r.role === 'exit');
+    if (exit && switches.length) {
+      const view: QuestMazeView = {
+        rooms: m.rooms.map((r) => ({
+          id: r.id, width: r.template.width, height: r.template.height, doorways: r.template.doorways,
+        })),
+        openDoorways: (id) => openDoorwaysFor3D(m, id),
+        partner: (id, did) => partnerOf3D(m, id, did),
+      };
+      // walkSpeed in cells/s (m/s ÷ 4) to match the cell-based distance graph.
+      quest = new Quest({ maze: view, switches, exitRoomId: exit.id, walkSpeed: WALK_SPEED / CELL, margin: questParams.margin });
+    }
+  }
 
   // Prebuild a group per maze room so the portal renderer can flip them
   // visible/invisible per pass without re-loading GLBs each frame.
   portalScene.rebuild(maze);
+  reapplyQuestMarkers();
+  updateQuestHud3D();
   switchToRoom(maze.startRoomId);
   if (currentRoom) {
     const spawn = findSpawn(currentRoom);
@@ -1105,6 +1226,11 @@ function regenerate(seed: number, roomCount: number): GenerateResult3D | null {
   const url = new URL(window.location.href);
   url.searchParams.set('n', String(roomCount));
   url.searchParams.set('seed', String(seed));
+  if (questParams.switchCount > 0) {
+    url.searchParams.set('s', String(questParams.switchCount));
+    url.searchParams.set('m', String(questParams.margin));
+    if (questParams.forceRedraw) url.searchParams.set('redraw', '1'); else url.searchParams.delete('redraw');
+  }
   window.history.replaceState({}, '', url.toString());
 
   if (!result.connected) {
@@ -1154,11 +1280,23 @@ async function boot(): Promise<void> {
   const initialN = Number.isFinite(nFromUrl) && nFromUrl > 0 ? nFromUrl : defaultCount;
   const initialSeed = Number.isFinite(seedFromUrl) ? seedFromUrl : Math.floor(Math.random() * 0xffffffff);
 
+  // Quest difficulty from URL (homepage links set these); persists across regen.
+  const sFromUrl = parseInt(url.searchParams.get('s') ?? '', 10);
+  questParams.switchCount = Number.isFinite(sFromUrl) ? Math.max(0, Math.min(SPRAY_COLOR_COUNT, sFromUrl)) : 0;
+  const mFromUrl = parseFloat(url.searchParams.get('m') ?? '');
+  questParams.margin = Number.isFinite(mFromUrl) && mFromUrl > 0 ? mFromUrl : 1.5;
+  questParams.forceRedraw = url.searchParams.get('redraw') === '1';
+
   $mazeN.value = String(initialN);
   $btnRegen.onclick = () => {
     const n = Math.max(1, parseInt($mazeN.value, 10) || defaultCount);
     regenerate(Math.floor(Math.random() * 0xffffffff), n);
   };
+  const btnWin = document.getElementById('btn-win-restart');
+  if (btnWin) btnWin.addEventListener('click', () => {
+    const n = Math.max(1, parseInt($mazeN.value, 10) || defaultCount);
+    regenerate(Math.floor(Math.random() * 0xffffffff), n);
+  });
 
   regenerate(initialSeed, initialN);
   requestAnimationFrame(tick);
