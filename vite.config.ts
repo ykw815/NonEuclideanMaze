@@ -19,6 +19,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         landing: resolve(__dirname, 'index.html'),
+        about: resolve(__dirname, 'about.html'),
         render2d: resolve(__dirname, '2d.html'),
         render3d: resolve(__dirname, '3d.html'),
         editor: resolve(__dirname, 'editor.html'),

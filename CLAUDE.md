@@ -423,6 +423,7 @@ NonEuclideanMaze/
   scripts/
     build-manifest.ts       # extract GLB bboxes → src/core3d/manifests/*.json
   index.html                # landing page
+  about.html                # static about/how-to-play/credits page
   editor.html               # 2D room editor
   editor3d.html             # 3D room editor
   2d.html                   # 2D renderer
