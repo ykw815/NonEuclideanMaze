@@ -3,9 +3,24 @@ import type { DoorSide, DoorwayDef } from './doorway';
 import { oppositeSide } from './doorway';
 import type { Maze, RoomInstance, Connection, DoorwayRef } from './mazeGraph';
 
+// Quest (Phase 14): force a set of special rooms into every generated maze.
+// `switchCount` switch rooms (each a random pick from `switchTemplates`, tagged
+// with color index 0..switchCount-1) plus exactly one exit room. These are NOT
+// drawn from the normal `pool`.
+export interface SpecialRooms {
+  switchTemplates: RoomTemplate[];
+  switchCount: number;
+  exitTemplate: RoomTemplate;
+}
+
 export interface GenerateOptions {
   pool: RoomTemplate[];
-  roomCount: number;
+  roomCount: number;        // total instances, including special rooms
+  special?: SpecialRooms;
+  // Draw normal rooms WITH replacement from the start (allow repeats even before
+  // the pool is exhausted). Default false = without replacement until exhausted,
+  // then with replacement.
+  forceRedraw?: boolean;
   maxRetries?: number;
   maxTwoOptIters?: number;
   rng?: () => number;
@@ -186,28 +201,44 @@ function twoOptImprove(
 }
 
 export function generateMaze(opts: GenerateOptions): GenerateResult {
-  const { pool } = opts;
+  const { pool, special, forceRedraw } = opts;
   if (pool.length === 0) throw new Error('Cannot generate a maze with an empty pool.');
   const roomCount = Math.max(1, opts.roomCount);
   const maxRetries = opts.maxRetries ?? 20;
   const maxTwoOptIters = opts.maxTwoOptIters ?? 400;
   const rng = opts.rng ?? Math.random;
 
+  // Normal (filler) rooms = total minus the forced special rooms.
+  const specialCount = special ? special.switchCount + 1 : 0;
+  const normalCount = Math.max(0, roomCount - specialCount);
+
   let totalSwaps = 0;
   let lastMaze: Maze | null = null;
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    // 1) Instantiate rooms. Sample without replacement while the pool has
-    // unique templates we haven't used; once exhausted, fall back to random
-    // with replacement so larger maze sizes still work.
+    // 1) Instantiate rooms. Normal rooms come first (so the spawn room,
+    // rooms[0], is never a switch/exit), then the forced switch rooms, then the
+    // single exit room. Ids are the push index so union-find stays contiguous.
+    //
+    // Normal sampling: without replacement while the pool has unused templates,
+    // then with replacement — unless `forceRedraw`, which samples with
+    // replacement from the start so repeats can appear before exhaustion.
     const rooms: RoomInstance[] = [];
     const pickOrder = pool.map((_, i) => i);
     shuffle(pickOrder, rng);
-    for (let i = 0; i < roomCount; i++) {
-      const template = i < pickOrder.length
+    let nextId = 0;
+    for (let i = 0; i < normalCount; i++) {
+      const template = (!forceRedraw && i < pickOrder.length)
         ? pool[pickOrder[i]!]!
         : pool[pickIndex(rng, pool.length)]!;
-      rooms.push({ id: i, template });
+      rooms.push({ id: nextId++, template });
+    }
+    if (special) {
+      for (let i = 0; i < special.switchCount; i++) {
+        const tmpl = special.switchTemplates[pickIndex(rng, special.switchTemplates.length)]!;
+        rooms.push({ id: nextId++, template: tmpl, role: 'switch', switchColor: i });
+      }
+      rooms.push({ id: nextId++, template: special.exitTemplate, role: 'exit' });
     }
 
     const eps = buildEndpoints(rooms);

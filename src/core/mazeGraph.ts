@@ -11,6 +11,11 @@ import type { DoorSide, DoorwayDef } from './doorway';
 export interface RoomInstance {
   id: number;
   template: RoomTemplate;
+  // Quest tagging (Phase 14). Most instances have no role. Switch rooms carry a
+  // `switchColor` (index into the spray palette) the player presses in sequence;
+  // the single exit room's door unlocks once all switches are pressed.
+  role?: 'switch' | 'exit';
+  switchColor?: number; // ColorIndex (0..5) when role === 'switch'
 }
 
 export interface DoorwayRef {

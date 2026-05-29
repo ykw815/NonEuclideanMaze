@@ -1,0 +1,93 @@
+{
+  "id": "switch-room",
+  "width": 5,
+  "height": 5,
+  "tiles": [
+    [
+      742,
+      643,
+      643,
+      742,
+      742
+    ],
+    [
+      643,
+      0,
+      0,
+      0,
+      742
+    ],
+    [
+      0,
+      0,
+      493,
+      0,
+      0
+    ],
+    [
+      742,
+      0,
+      0,
+      0,
+      643
+    ],
+    [
+      742,
+      643,
+      742,
+      643,
+      742
+    ]
+  ],
+  "walkable": [
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "doorways": [
+    {
+      "id": "w2",
+      "side": "W",
+      "position": 2,
+      "width": 1
+    },
+    {
+      "id": "e2",
+      "side": "E",
+      "position": 2,
+      "width": 1
+    }
+  ]
+}

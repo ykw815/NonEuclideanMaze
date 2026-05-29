@@ -27,7 +27,8 @@ and decide whether to include it in a larger game, and if so, which view.
 ## Current Status
 
 Phases 0–11 done (tagged `v1.0`). Phase 12 (2D spray-can) + Phase 13 (3D
-spray-can) done. Phases 14–15 (quest mechanic) planned — see Phase Plan.
+spray-can) done. Phase 14 (2D button-run quest) in progress; Phase 15 (3D
+quest) planned — see Phase Plan.
 
 | Phase | State        | Notes                                                  |
 | ----- | ------------ | ------------------------------------------------------ |
@@ -40,7 +41,7 @@ spray-can) done. Phases 14–15 (quest mechanic) planned — see Phase Plan.
 | 11    | ✅ done      | Portal rendering: prebuilt per-room groups, depth-bounded BFS with LOS chain pruning, multi-pass render with global clip planes per pass, portal-continuity teleport, self-in-loop via layer toggle. **RTT alternative tried and reverted — see Decisions** |
 | 12    | ✅ done      | Spray-can (2D): tinted #618 marks per instance, hold Space, 1-6/Q color |
 | 13    | ✅ done      | Spray-can (3D): LMB raycast (hold=trail), InstancedMesh quads per room group, 1-6/Q color, floor-plane default, **sprays through portals** (LOS-gated) |
-| 14    | ⬜ planned   | Button + exit-door quest (2D): randomized-order timed button run |
+| 14    | 🚧 in progress | Button-run quest (2D): switch/exit special rooms, free-first + random chain, per-leg timer, URL-param difficulty, win state |
 | 15    | ⬜ planned   | Button + exit-door quest (3D): same mechanic in first-person |
 
 ## Goals
@@ -102,9 +103,10 @@ Explicitly **not** goals for the prototype:
 | 3D player POV      | First-person. Debug top-down: **Ctrl+Shift+D** runtime toggle (no URL flag — preserves bug state on screen) |
 | 3D editor views    | **(a)** top-down orthographic for placement (primary); **(b)** free-orbit perspective preview (read-only) |
 | 3D portal render   | **Per-pass global clipping planes** (4 planes from camera + doorway rect, applied via `renderer.clippingPlanes` per recursion pass). Chosen over RTT after RTT trial shipped buggy (see "Reverted approaches") |
-| Quest goal         | **Button-run**: press N buttons in a per-attempt **randomized order**, each within a timed budget, to unlock the exit door. Randomized order forces learning every inter-button path |
-| Quest timer        | Per-leg budget = `shortestWalkablePath(prev → target) / walkSpeed × 1.5`. Fail → reset buttons + redraw order; maze layout is kept (not regenerated) |
-| Difficulty         | **Easy / Normal / Hard**, chosen on the homepage. Scales button count **and** total room count together |
+| Quest goal         | **Button-run** (in-game "switches"): press a freely-chosen first switch, then a per-attempt **random chain** over the rest within a timed budget, then reach the exit. Switches identified by **color** (≤6). Random chain forces learning every inter-switch path |
+| Quest timer        | Per-leg budget = `roomGraphDist(prev → target) / walkSpeed × margin` (Dijkstra over room-center + doorway nodes, see Quest section). No timer before the first press. Fail → idle/reset + redraw chain; maze layout kept (not regenerated) |
+| Difficulty         | **No renderer concept** — homepage links pass URL params (`n` rooms, `s` switches, `m` margin, `redraw`). Scales switch count **and** room count together |
+| Player speed (2D)  | **Uniform, no sprint** (removed for honest timers); base raised 50% to 6.75 tiles/s |
 | Spray-can marks    | Runtime per-maze-instance state (NOT room-template data). Marks belong to a room *instance* (`RoomInstance.id`) so non-Euclidean loops AND reused templates show them independently. **Non-erasable**, one mark per cell (last wins), **6 colors** (Red/Green/Blue/Cyan/Purple/Yellow) shared with quest buttons. **Space** to spray (hold = trail), **1–6** direct color, **Q** cycles |
 
 ## Glossary
@@ -257,36 +259,60 @@ In a non-Euclidean maze there is no spatial map to memorize — only a **graph**
 built around randomized button order so the player must learn the path between
 *every* pair of buttons, not just one fixed route they can rediscover each run.
 
-### Button-run quest
+### Button-run quest (switches, locked-in)
 
-- The maze contains **N button rooms** (buttons labelled `1..N`) and **one exit
-  room** with a door that starts locked.
-- At the start of each attempt, a **random permutation** of the buttons is the
-  required press order. The HUD shows only the **current target** button number.
-- The player must reach and press buttons in that order. Pressing the correct
-  next button advances the target; pressing any other button does nothing.
-- **Per-leg timer**: when the current target is revealed, a countdown starts.
-  Budget = `shortestWalkablePath(currentButton → targetButton) / walkSpeed × 1.5`
-  — the 1.5× slack keeps the *first* discovery runs from being unwinnable while
-  still rewarding an efficient learned route. (The first leg's budget is measured
-  from the player's spawn / the start trigger.)
-- **Failure** (timer hits zero): all buttons reset, a **new random order** is
-  drawn, and the run restarts. The maze layout itself does NOT regenerate — the
-  player keeps the map they've been building.
-- **Success** (all N pressed in time): the exit door unlocks. Reaching the exit
-  door wins the attempt.
+We call them **switches** in-game (Kenney's switch glyph reads far clearer than
+its button glyph), but the mechanic is the planned button-run.
 
-### Difficulty (selected on the homepage)
+- The maze contains **N switch rooms** and **one exit room** whose door starts
+  locked. Switches are identified by **color** (the 6-color spray palette), not
+  number — so a player can color-code spray marks to switches. N ≤ 6.
+- Each switch room is one of two interchangeable templates (`switch-room`,
+  `switch-room-2`, picked at random per instance for visual variety). The
+  interactive cell is the one painted with switch tile **#493** (center cell).
+  Exit door is exit tile **#552** (locked) / **#551** (open).
+- **Free first, then a random chain.** An attempt starts **idle** (no target, no
+  timer): the player wanders and presses **any** switch to begin. From then a
+  randomly-drawn order over the *remaining* switches is revealed one at a time
+  (HUD shows the next target's **color swatch**). Press the shown switch to
+  advance; pressing any other switch does nothing. After the **last** switch,
+  the target becomes the **exit door** with its own countdown.
+- **Activation is by contact** — walking onto the switch's cell presses it
+  (edge-triggered: one press per entry). Reaching the unlocked exit cell wins.
+- **Per-leg timer**: revealed when its leg begins. Budget =
+  `roomGraphDist(prev → target) / walkSpeed × margin`. There is **no timer
+  before the first press** (the origin isn't known until the player picks a
+  start switch); the first timed leg runs from the chosen start switch to the
+  second target.
+- **Distance estimate** (cheap, not per-tile A*): Dijkstra over a graph whose
+  nodes are each room's **center** + each **open doorway**; within-room edges
+  weigh `dist(center, doorwayMidpoint)`, cross-doorway seams weigh 0. So a leg
+  routes `startCenter → doorway → (0) → doorway → center → …`. Ignores internal
+  room walls — the margin absorbs the slack.
+- **Failure** (timer hits zero): back to idle — all switches reset, exit
+  relocks, a **new random order** is drawn on the next start press. The maze
+  layout does NOT regenerate, so the player keeps the map (and spray marks)
+  they've built.
+- **Success** (all N pressed in time, then reach the exit): a **You Win**
+  overlay with a *Play again* (regenerate) button.
 
-Three presets chosen from `index.html` before entering a maze. Each scales button
-count and total room count together (more buttons + bigger maze = longer, less
-familiar paths). Starting numbers (tunable during playtesting):
+### Difficulty (homepage links → URL params)
 
-| Difficulty | Buttons (N) | Room count |
-| ---------- | ----------- | ---------- |
-| Easy       | 3           | small      |
-| Normal     | 4–5         | medium     |
-| Hard       | 6+          | large      |
+There is **no difficulty concept in the renderer** — `index.html` just links to
+`2d.html` with query params, so difficulty is purely a set of numbers chosen on
+the homepage. Params: `n` total rooms, `s` switch count, `m` per-leg margin,
+`redraw=1` to draw normal rooms **with replacement** (repeats) even before the
+pool is exhausted. (`redraw=0` still falls back to with-replacement once the
+pool runs out.) The exit room is always exactly 1; normal filler = `n - s - 1`.
+
+| Difficulty | Link                                    | Normal + switch + exit |
+| ---------- | --------------------------------------- | ---------------------- |
+| Easy       | `?n=9&s=2&m=1.6`                         | 6 + 2 + 1              |
+| Normal     | `?n=15&s=4&m=1.3`                        | 10 + 4 + 1             |
+| Hard       | `?n=25&s=6&m=1.2&redraw=1`               | 18 + 6 + 1             |
+
+Player speed is **uniform** (no sprint) so the budget is honest; 2D base speed
+was raised 50% (4.5 → 6.75 tiles/s) when sprint was removed.
 
 ### Spray-can (marking)
 
@@ -342,16 +368,19 @@ Locked decisions:
   portal/loop transforms. (All rooms' floors share the world-y=0 plane, since
   portal transforms only translate in XZ + rotate around Y.)
 
-### Open design points (decide during phase planning)
+### Resolved design points
 
-- **Distance metric for the timer**: graph-hops vs. true A* walkable-meters.
-  Leaning toward A* over the connected maze's walkable space for fairness, but
-  graph-hop × per-hop-constant may be good enough and far cheaper.
-- **Authoring buttons/exit**: dedicated special room templates the generator is
-  forced to include (button-room ×N + exit-room ×1), each tagging its
-  interactive cell — vs. a generic "interactive feature" overlay on any cell.
-  Lean: dedicated special rooms, simplest to guarantee inclusion + balance.
-- **Spray-can mark cap / erase**: whether marks are unlimited and erasable.
+- **Distance metric for the timer**: decided — room-center + doorway Dijkstra
+  (see Quest section), not per-tile A*. Cheap and "close enough" with margin.
+- **Authoring switches/exit**: decided — dedicated special templates
+  (`switch-room`, `switch-room-2`, `exit-room`) force-included by the generator
+  and excluded from the normal pool; interactive cell tagged by tile id
+  (#493 switch, #552 exit). `RoomInstance` carries `role`/`switchColor`.
+
+### Still open
+
+- **Spray-can mark cap / erase**: whether marks are unlimited and erasable
+  (shipped unlimited + non-erasable for now).
 
 ## Project Structure
 
@@ -383,8 +412,10 @@ NonEuclideanMaze/
       tileset.ts            # 2D tilesheet metadata
       roomLoader.ts         # fetch + normalize room from /api/rooms
       player.ts             # Player + MazePlayer, collision, doorway crossing
-      mazeGraph.ts          # Maze types + partner/open-doorway lookups
-      generator.ts          # balanced pairing + 2-opt + union-find connectivity
+      mazeGraph.ts          # Maze types (RoomInstance role/switchColor) + lookups
+      generator.ts          # balanced pairing + 2-opt + union-find; forces special rooms
+      quest.ts              # SHARED button-run quest: state machine + room-graph timer estimate
+      spray.ts              # SHARED spray-mark layers (2D cells + 3D surface points)
     core3d/                 # SHARED, 3D-specific
       roomTemplate3d.ts     # RoomTemplate3D, CellPlacement, DecoPlacement
       room3dLoader.ts       # fetch + normalize from /api/rooms3d
@@ -503,8 +534,8 @@ pruning — in three.js. Implementation in `src/render3d/{main,portalScene,porta
 | 0–11  | done — see Current Status                                                |
 | 12    | Spray-can (2D): runtime mark layer, paint on cell, persists per room instance |
 | 13    | Spray-can (3D): decal projected onto aimed surface, same persistence model |
-| 14    | Button + exit-door quest (2D): special button/exit rooms, randomized-order timed run, difficulty select, win state |
-| 15    | Button + exit-door quest (3D): same quest logic in first-person; reuse shared quest core |
+| 14    | Button-run quest (2D): switch/exit special rooms, free-first + random-chain timed run, URL-param difficulty, win state. Shared quest core in `src/core/quest.ts` |
+| 15    | Button-run quest (3D): same quest logic in first-person; reuse `src/core/quest.ts` |
 
 ## Asset Plan
 

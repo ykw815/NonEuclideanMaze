@@ -21,7 +21,9 @@ export function makePlayer(x: number, y: number): Player {
   // Collision radius is ~1 pixel at 40 px/tile — small enough that single-tile
   // doorways never feel like a squeeze. The visual sprite is independent and
   // is rendered roughly tile-sized by the renderer.
-  return { x, y, radius: 0.02, speed: 4.5 };
+  // Speed is uniform (no sprint) so the quest's per-leg timer is honest; raised
+  // 50% from the old 4.5 when sprint was removed.
+  return { x, y, radius: 0.02, speed: 6.75 };
 }
 
 // True if the integer cell (cx, cy) is solid for the player. Cells outside the

@@ -1,0 +1,87 @@
+{
+  "id": "exit-room",
+  "width": 5,
+  "height": 5,
+  "tiles": [
+    [
+      742,
+      643,
+      552,
+      742,
+      742
+    ],
+    [
+      643,
+      0,
+      0,
+      0,
+      742
+    ],
+    [
+      643,
+      0,
+      0,
+      0,
+      643
+    ],
+    [
+      742,
+      0,
+      0,
+      0,
+      643
+    ],
+    [
+      742,
+      643,
+      0,
+      643,
+      742
+    ]
+  ],
+  "walkable": [
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "doorways": [
+    {
+      "id": "s2",
+      "side": "S",
+      "position": 2,
+      "width": 1
+    }
+  ]
+}

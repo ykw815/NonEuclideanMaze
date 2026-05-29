@@ -16,13 +16,27 @@
       </header>
       <div class="stage">
         <canvas id="canvas"></canvas>
+
+        <!-- Quest HUD: current target + per-leg countdown. Hidden when no quest. -->
+        <div id="quest" class="hidden">
+          <div id="quest-msg"></div>
+          <div id="quest-timer"><div id="quest-bar"></div></div>
+        </div>
+
+        <!-- Win overlay. -->
+        <div id="win-overlay" class="hidden">
+          <div class="win-panel">
+            <h2>You Win!</h2>
+            <p>All switches pressed and the exit reached.</p>
+            <button id="btn-win-restart">Play again</button>
+          </div>
+        </div>
       </div>
       <footer class="hud">
         <span>Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span>
-        <span>Run: <kbd>Shift</kbd></span>
         <span>Spray: <kbd>Space</kbd> · color <kbd>1</kbd>–<kbd>6</kbd> / <kbd>Q</kbd> <span id="spray-swatch" title="active spray color"></span></span>
-        <span>Walk through doorways · partner rooms render through portals</span>
-        <span>Debug: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> · <code>?room=&lt;id&gt;</code> single-room · <code>?n=&lt;count&gt;</code> maze size</span>
+        <span>Step onto switches in order, then reach the exit</span>
+        <span>Debug: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> · <code>?room=</code> single · <code>?n=&amp;s=&amp;m=&amp;redraw=</code> quest</span>
       </footer>
     </div>
     <script type="module" src="/src/render2d/main.ts"></script>

@@ -8,8 +8,14 @@ import type { RoomTemplate } from '../core/roomTemplate';
 import type { DoorwayDef, DoorSide } from '../core/doorway';
 import type { Maze } from '../core/mazeGraph';
 import { roomById, openDoorwaysFor, isDoorwayOpen, partnerOf, doorwayOnRoom } from '../core/mazeGraph';
-import { generateMaze } from '../core/generator';
+import { generateMaze, type SpecialRooms } from '../core/generator';
 import { SprayLayer, SPRAY_COLORS, SPRAY_COLOR_COUNT, parseCellKey, type ColorIndex } from '../core/spray';
+import {
+  Quest, findTileCell,
+  SWITCH_TEMPLATE_IDS, EXIT_TEMPLATE_ID,
+  SWITCH_TILE, SWITCH_TILE_ON, EXIT_TILE_LOCKED, EXIT_TILE_OPEN,
+  type SwitchInfo,
+} from '../core/quest';
 
 const PIXELS_PER_TILE = 40;
 const PLAYER_SPRITE_ID = 318;       // Kenney 1-bit pack (transparent variant).
@@ -50,7 +56,20 @@ interface State {
   spray: SprayLayer;
   activeColor: ColorIndex;
   sprayTints: HTMLCanvasElement[];      // #618 pre-tinted to each SPRAY_COLORS entry.
+  quest: Quest | null;                  // button-run quest (maze mode w/ switches).
+  switchTintsOff: HTMLCanvasElement[];  // #493 tinted per color (untoggled switch).
+  switchTintsOn: HTMLCanvasElement[];   // #494 tinted per color (toggled switch).
+  lastInteract: string | null;          // "roomId:cx,cy" the player currently stands on (edge-trigger).
 }
+
+// Quest difficulty, taken from URL params (homepage links set them). Captured at
+// boot so the Regenerate button reuses the same settings.
+interface QuestParams {
+  switchCount: number;
+  margin: number;
+  forceRedraw: boolean;
+}
+const questParams: QuestParams = { switchCount: 0, margin: 1.5, forceRedraw: false };
 
 const state: State = {
   mode: null,
@@ -64,12 +83,17 @@ const state: State = {
   spray: new SprayLayer(),
   activeColor: 0,
   sprayTints: [],
+  quest: null,
+  switchTintsOff: [],
+  switchTintsOn: [],
+  lastInteract: null,
 };
 
-// Pre-render the white spray sprite (#618) tinted to each palette color, once
-// at load. `source-in` keeps the sprite's alpha shape but replaces its color.
-function buildSprayTints(sheet: HTMLImageElement): HTMLCanvasElement[] {
-  const { x: sx, y: sy } = tilePixelOffset(SPRAY_SPRITE_ID);
+// Pre-render a transparent-sheet glyph tinted to each palette color, once at
+// load. `source-in` keeps the glyph's alpha shape but replaces its color. Used
+// for the spray sprite (#618) and the per-color switch glyphs (#493/#494).
+function buildTileTints(sheet: HTMLImageElement, tileId: number): HTMLCanvasElement[] {
+  const { x: sx, y: sy } = tilePixelOffset(tileId);
   return SPRAY_COLORS.map((color) => {
     const c = document.createElement('canvas');
     c.width = TILE_SIZE;
@@ -124,6 +148,45 @@ function updateRoomInfo(): void {
   }
 }
 
+// Refresh the quest HUD (target + countdown bar). Hidden when there is no quest
+// or the player has won (the win overlay takes over).
+function updateQuestHud(): void {
+  const panel = document.getElementById('quest');
+  const msg = document.getElementById('quest-msg');
+  const bar = document.getElementById('quest-bar');
+  const timer = document.getElementById('quest-timer');
+  if (!panel || !msg || !bar || !timer) return;
+
+  const q = state.quest;
+  if (!q || q.phase === 'won') { panel.classList.add('hidden'); return; }
+  panel.classList.remove('hidden');
+
+  if (q.phase === 'idle') {
+    msg.innerHTML = `Press any switch to begin — find all <b>${q.switchCount}</b>`;
+    timer.style.visibility = 'hidden';
+    return;
+  }
+
+  timer.style.visibility = 'visible';
+  const secs = `<span class="qsecs">${q.timeLeft.toFixed(1)}s</span>`;
+  if (q.targetIsExit) {
+    msg.innerHTML = `Reach the <b>EXIT</b> door! ${secs}`;
+  } else if (q.targetColor !== null) {
+    const sw = `<span class="qswatch" style="background:${SPRAY_COLORS[q.targetColor]}"></span>`;
+    msg.innerHTML = `Next switch: ${sw} ${secs}`;
+  }
+  const frac = q.legBudget > 0 ? Math.max(0, Math.min(1, q.timeLeft / q.legBudget)) : 0;
+  bar.style.width = `${(frac * 100).toFixed(1)}%`;
+  bar.style.background = frac > 0.33 ? '#40e060' : '#ff4040';
+}
+
+function showWin(): void {
+  document.getElementById('win-overlay')?.classList.remove('hidden');
+}
+function hideWin(): void {
+  document.getElementById('win-overlay')?.classList.add('hidden');
+}
+
 async function loadSingleRoom(id: string): Promise<void> {
   const room = await loadRoom(id);
   state.mode = { kind: 'single', room };
@@ -137,18 +200,54 @@ async function loadSingleRoom(id: string): Promise<void> {
 
 async function loadMaze(roomCount: number): Promise<void> {
   const ids = await loadRoomList();
+  // Separate the normal pool from the quest's special templates: switch rooms
+  // and the exit room are force-included by the generator, never drawn as filler.
   const pool: RoomTemplate[] = [];
-  for (const id of ids) pool.push(await loadRoom(id));
+  const switchTemplates: RoomTemplate[] = [];
+  let exitTemplate: RoomTemplate | null = null;
+  for (const id of ids) {
+    const room = await loadRoom(id);
+    if (SWITCH_TEMPLATE_IDS.includes(id)) switchTemplates.push(room);
+    else if (id === EXIT_TEMPLATE_ID) exitTemplate = room;
+    else pool.push(room);
+  }
   if (pool.length === 0) {
     setStatus('No rooms in /rooms — author some first.');
     return;
   }
+
+  // Enable the quest only if asked (s>0) and the special templates exist.
+  const wantQuest = questParams.switchCount > 0 && switchTemplates.length > 0 && exitTemplate;
+  const special: SpecialRooms | undefined = wantQuest
+    ? { switchTemplates, switchCount: questParams.switchCount, exitTemplate: exitTemplate! }
+    : undefined;
+
   const { maze, attempts, twoOptSwaps } = generateMaze({
     pool,
     roomCount,
+    special,
+    forceRedraw: questParams.forceRedraw,
     maxRetries: 30,
   });
   state.spray.clear(); // new maze → drop old instance marks.
+  state.lastInteract = null;
+  hideWin();
+
+  // Build the quest from the tagged instances.
+  if (special) {
+    const switches: SwitchInfo[] = maze.rooms
+      .filter((r) => r.role === 'switch')
+      .map((r) => ({ roomId: r.id, color: (r.switchColor ?? 0) as ColorIndex }));
+    const exit = maze.rooms.find((r) => r.role === 'exit');
+    state.quest = exit && switches.length
+      ? new Quest({
+          maze, switches, exitRoomId: exit.id,
+          walkSpeed: state.player.speed, margin: questParams.margin,
+        })
+      : null;
+  } else {
+    state.quest = null;
+  }
 
   const startInst = roomById(maze, maze.startRoomId)!;
   const spawn = pickSpawn(startInst.template);
@@ -158,6 +257,7 @@ async function loadMaze(roomCount: number): Promise<void> {
   state.mode = { kind: 'maze', maze };
   setStatus(`Generated ${maze.rooms.length} rooms · ${maze.connections.length} connections (attempts ${attempts}, 2-opt ${twoOptSwaps})`);
   updateRoomInfo();
+  updateQuestHud();
 }
 
 function resizeCanvas(canvas: HTMLCanvasElement): void {
@@ -313,6 +413,10 @@ function isDoorwayVisible(
   return anyVisible;
 }
 
+// Quest state for a room being drawn: a switch (recolored to `color`, toggled
+// when `on`) or the exit door (open when `on`).
+interface RoomSpecial { role: 'switch' | 'exit'; color: ColorIndex; on: boolean }
+
 function drawRoomAt(
   ctx: CanvasRenderingContext2D,
   room: RoomTemplate,
@@ -321,6 +425,7 @@ function drawRoomAt(
   originX: number,
   originY: number,
   marks?: ReadonlyMap<string, ColorIndex>,
+  special?: RoomSpecial,
 ): void {
   // Default floor.
   ctx.fillStyle = '#2c2f38';
@@ -333,8 +438,12 @@ function drawRoomAt(
     for (let y = 0; y < room.height; y++) {
       const row = room.tiles[y]!;
       for (let x = 0; x < room.width; x++) {
-        const t = row[x];
+        let t = row[x];
         if (t === null || t === undefined) continue;
+        // Switch glyph is drawn separately (recolored) below — skip it here.
+        if (special?.role === 'switch' && (t === SWITCH_TILE || t === SWITCH_TILE_ON)) continue;
+        // Exit door swaps locked/open by quest state.
+        if (special?.role === 'exit' && t === EXIT_TILE_LOCKED) t = special.on ? EXIT_TILE_OPEN : EXIT_TILE_LOCKED;
         const { x: sx, y: sy } = tilePixelOffset(t);
         ctx.drawImage(tileset, sx, sy, TILE_SIZE, TILE_SIZE, originX + x, originY + y, 1, 1);
       }
@@ -348,6 +457,16 @@ function drawRoomAt(
     for (const [key, color] of marks) {
       const { cx, cy } = parseCellKey(key);
       ctx.drawImage(state.sprayTints[color]!, originX + cx, originY + cy, 1, 1);
+    }
+  }
+
+  // Recolored switch glyph on top of the floor/marks so it stays legible.
+  if (special?.role === 'switch') {
+    const cell = findTileCell(room, SWITCH_TILE);
+    const tints = special.on ? state.switchTintsOn : state.switchTintsOff;
+    if (cell && tints.length) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(tints[special.color]!, originX + cell.cx, originY + cell.cy, 1, 1);
     }
   }
 
@@ -497,7 +616,7 @@ function renderMazeRecursive(
 
   // Draw THIS room on top of anything its children drew. The active clip
   // (this room's incoming frustum, if any) is still in effect.
-  drawRoomAt(ctx, room, open, blocked, originX, originY, state.spray.get(roomId));
+  drawRoomAt(ctx, room, open, blocked, originX, originY, state.spray.get(roomId), specialFor(roomId));
 
   // If this room is the player's actual current room and we got here via a
   // loop in the maze graph (depth > 0), render the player sprite at the
@@ -506,6 +625,17 @@ function renderMazeRecursive(
   if (depth > 0 && roomId === state.player.currentRoomId) {
     drawPlayerSprite(ctx, originX + state.player.x, originY + state.player.y);
   }
+}
+
+// Quest render state for a room instance, or undefined if it isn't special.
+function specialFor(roomId: number): RoomSpecial | undefined {
+  if (!state.mode || state.mode.kind !== 'maze' || !state.quest) return undefined;
+  const inst = roomById(state.mode.maze, roomId);
+  if (!inst?.role) return undefined;
+  if (inst.role === 'switch') {
+    return { role: 'switch', color: (inst.switchColor ?? 0) as ColorIndex, on: state.quest.isSwitchPressed(roomId) };
+  }
+  return { role: 'exit', color: 0, on: state.quest.isExitUnlocked() };
 }
 
 function drawPlayerSprite(ctx: CanvasRenderingContext2D, x: number, y: number): void {
@@ -609,24 +739,56 @@ function update(dt: number): void {
     );
   }
 
+  // Movement. Uniform speed — no sprint (keeps the quest's per-leg timer honest).
   let dx = 0, dy = 0;
   if (state.keys.has('KeyW') || state.keys.has('ArrowUp'))    dy -= 1;
   if (state.keys.has('KeyS') || state.keys.has('ArrowDown'))  dy += 1;
   if (state.keys.has('KeyA') || state.keys.has('ArrowLeft'))  dx -= 1;
   if (state.keys.has('KeyD') || state.keys.has('ArrowRight')) dx += 1;
-  if (dx === 0 && dy === 0) return;
-  const len = Math.hypot(dx, dy);
-  dx /= len; dy /= len;
-  const boost = state.keys.has('ShiftLeft') || state.keys.has('ShiftRight') ? 1.8 : 1;
-  const step = state.player.speed * boost * dt;
-
-  if (state.mode.kind === 'single') {
-    movePlayer(state.mode.room, state.player as Player, dx * step, dy * step);
-  } else {
-    const prevRoom = state.player.currentRoomId;
-    stepMazePlayer(state.mode.maze, state.player, dx * step, dy * step);
-    if (state.player.currentRoomId !== prevRoom) updateRoomInfo();
+  if (dx !== 0 || dy !== 0) {
+    const len = Math.hypot(dx, dy);
+    dx /= len; dy /= len;
+    const step = state.player.speed * dt;
+    if (state.mode.kind === 'single') {
+      movePlayer(state.mode.room, state.player as Player, dx * step, dy * step);
+    } else {
+      const prevRoom = state.player.currentRoomId;
+      stepMazePlayer(state.mode.maze, state.player, dx * step, dy * step);
+      if (state.player.currentRoomId !== prevRoom) updateRoomInfo();
+    }
   }
+
+  // Quest must advance every frame (timer ticks even while standing still).
+  if (state.quest && state.mode.kind === 'maze') handleQuest(state.mode.maze, dt);
+}
+
+// Contact-trigger the current room's switch/exit cell (edge-triggered, one fire
+// per entry), advance the leg timer, and refresh the HUD / win overlay.
+function handleQuest(maze: Maze, dt: number): void {
+  const quest = state.quest!;
+  const roomId = state.player.currentRoomId;
+  const inst = roomById(maze, roomId);
+
+  let onKey: string | null = null;
+  if (inst?.role) {
+    const tileId = inst.role === 'switch' ? SWITCH_TILE : EXIT_TILE_LOCKED;
+    const cell = findTileCell(inst.template, tileId);
+    if (cell) {
+      const cx = Math.floor(state.player.x), cy = Math.floor(state.player.y);
+      if (cx === cell.cx && cy === cell.cy) onKey = `${roomId}:${cx},${cy}`;
+    }
+  }
+  if (onKey && onKey !== state.lastInteract) {
+    if (inst!.role === 'switch') quest.pressSwitch(roomId);
+    else quest.tryExit(roomId);
+  }
+  state.lastInteract = onKey;
+
+  if (quest.tick(dt) === 'fail') {
+    setStatus('Out of time — switches reset. Press any switch to restart.');
+  }
+  if (quest.phase === 'won') showWin();
+  updateQuestHud();
 }
 
 async function main(): Promise<void> {
@@ -665,7 +827,9 @@ async function main(): Promise<void> {
     loadImage(TILESET_URL),
     loadImage(TILESET_TRANSPARENT_URL),
   ]);
-  state.sprayTints = buildSprayTints(state.tilesetTransparent);
+  state.sprayTints = buildTileTints(state.tilesetTransparent, SPRAY_SPRITE_ID);
+  state.switchTintsOff = buildTileTints(state.tilesetTransparent, SWITCH_TILE);
+  state.switchTintsOn = buildTileTints(state.tilesetTransparent, SWITCH_TILE_ON);
   setActiveColor(0);
 
   const params = new URLSearchParams(window.location.search);
@@ -673,8 +837,18 @@ async function main(): Promise<void> {
   const roomCountParam = parseInt(params.get('n') ?? '', 10);
   const roomCount = Number.isFinite(roomCountParam) && roomCountParam > 0 ? roomCountParam : 12;
 
+  // Quest difficulty from URL (homepage links set these). Clamp switches to the
+  // 6-color palette.
+  const sParam = parseInt(params.get('s') ?? '', 10);
+  questParams.switchCount = Number.isFinite(sParam) ? Math.max(0, Math.min(SPRAY_COLOR_COUNT, sParam)) : 0;
+  const mParam = parseFloat(params.get('m') ?? '');
+  questParams.margin = Number.isFinite(mParam) && mParam > 0 ? mParam : 1.5;
+  questParams.forceRedraw = params.get('redraw') === '1';
+
   const btnRegen = document.getElementById('btn-regen');
   if (btnRegen) btnRegen.addEventListener('click', () => { void loadMaze(roomCount); });
+  const btnWin = document.getElementById('btn-win-restart');
+  if (btnWin) btnWin.addEventListener('click', () => { void loadMaze(roomCount); });
 
   if (singleRoom) {
     setStatus(`Loading room ${singleRoom}…`);
