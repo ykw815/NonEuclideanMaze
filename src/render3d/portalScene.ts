@@ -23,6 +23,7 @@ import {
 } from '../core3d/scene3d';
 import { getEntry } from '../core3d/manifest';
 import type { RoomTemplate3D } from '../core3d/roomTemplate3d';
+import type { DoorwayDef, DoorSide } from '../core/doorway';
 import {
   doorwayOnRoom3D,
   openDoorwaysFor3D,
@@ -46,6 +47,23 @@ const FLOOR_COLOR = 0x2c2f38;
 // Ceiling height — sits just below the wall tops (~4.15m for Kenney
 // modules) so the templated ceiling integrates with the wall trim.
 const CEILING_HEIGHT = 4.0;
+
+// Doorway side → placeWall rotation (0=N, 1=E, 2=S, 3=W edge of the cell).
+const SIDE_TO_WALL_ROT: Record<DoorSide, 0 | 1 | 2 | 3> = { N: 0, E: 1, S: 2, W: 3 };
+
+// Cells along a doorway's wall (one per width unit; authored doorways are 1).
+function doorwayCells3D(room: RoomTemplate3D, d: DoorwayDef): { x: number; y: number }[] {
+  const cells: { x: number; y: number }[] = [];
+  for (let i = 0; i < d.width; i++) {
+    switch (d.side) {
+      case 'N': cells.push({ x: d.position + i, y: 0 }); break;
+      case 'S': cells.push({ x: d.position + i, y: room.height - 1 }); break;
+      case 'W': cells.push({ x: 0, y: d.position + i }); break;
+      case 'E': cells.push({ x: room.width - 1, y: d.position + i }); break;
+    }
+  }
+  return cells;
+}
 
 export interface VisibleRoom {
   roomId: number;
@@ -86,7 +104,12 @@ export class PortalScene {
     }
     this.roomGroups.clear();
     for (const inst of maze.rooms) {
-      const g = this.buildOne(inst.template);
+      // Doorways with no partner in this maze are blocked — seal them so the
+      // opening reads as a normal wall (instead of a void the player can walk
+      // through). Per-instance, since the same template's doorways pair
+      // differently in different instances.
+      const blocked = inst.template.doorways.filter((d) => !partnerOf3D(maze, inst.id, d.id));
+      const g = this.buildOne(inst.template, blocked);
       g.visible = false;
       g.matrixAutoUpdate = false; // we set .matrix directly each frame
       this.roomGroups.set(inst.id, g);
@@ -94,7 +117,7 @@ export class PortalScene {
     }
   }
 
-  private buildOne(room: RoomTemplate3D): THREE.Group {
+  private buildOne(room: RoomTemplate3D, blocked: DoorwayDef[] = []): THREE.Group {
     const group = new THREE.Group();
     group.userData.roomId = room.id;
 
@@ -129,6 +152,20 @@ export class PortalScene {
       const obj = this.assets.instantiateEntry(e);
       placeDeco(obj, d);
       group.add(obj);
+    }
+
+    // Seal blocked doorways with the kit's plain wall, placed on the same cell
+    // edge the opening sat on. Tagged kind 'wall' (by instantiateEntry) so the
+    // collision pass treats it like any authored wall — the player can't leave.
+    const wallEntry = getEntry(`${room.kit}:template-wall`);
+    if (wallEntry) {
+      for (const d of blocked) {
+        for (const cell of doorwayCells3D(room, d)) {
+          const obj = this.assets.instantiateEntry(wallEntry);
+          placeWall(obj, cell.x, cell.y, { entryId: wallEntry.id, rotation: SIDE_TO_WALL_ROT[d.side], tex: 0 });
+          group.add(obj);
+        }
+      }
     }
 
     // Ceiling. Kenney's modular kits are authored for top-down view, so

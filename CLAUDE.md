@@ -98,7 +98,7 @@ Explicitly **not** goals for the prototype:
 | 3D vertical        | **Flat maze for the prototype.** No stairs, no multi-floor |
 | 3D coords          | **Y up** (three.js standard). X right, Z forward. Cell `cells[y][x]` covers world `X ∈ [x·4, (x+1)·4]`, `Z ∈ [y·4, (y+1)·4]` |
 | 3D entry kinds     | **Three only**: `module` (cell-occupying), `wall` (edge-mounted, includes `gate.glb`), `deco` (sub-cell). No locked-door concept |
-| 3D doorways        | Declared via editor perimeter chrome (same as 2D). Renderer does NOT auto-place a gate mesh |
+| 3D doorways        | Declared via editor perimeter chrome (same as 2D). OPEN doorways get no gate mesh. BLOCKED doorways (no partner in this maze) are runtime-sealed with the kit's `template-wall` on that cell edge, so they read as a normal wall and collide (the player can't walk into the void) |
 | 3D player model    | `asset/Butter Robot.glb` (~0.93 m, 48 meshes, **no animations**). Yaw root by camera yaw |
 | 3D player POV      | First-person. Debug top-down: **Ctrl+Shift+D** runtime toggle (no URL flag — preserves bug state on screen) |
 | 3D editor views    | **(a)** top-down orthographic for placement (primary); **(b)** free-orbit perspective preview (read-only) |
@@ -663,9 +663,12 @@ Kept here so the rationale survives — no implementation detail, just the why.
 - **Stencil for 3D portals.** Listed as a fallback during Phase 11 planning;
   never tried because clip planes worked. Would be the next thing to try if
   some material refuses to honor `clippingPlanes`.
-- **Auto-wall in 3D.** Rejected: some kit modules have integral walls and
-  there are corner variants, so a generic auto-wall pass would conflict with
-  authored intent.
+- **Auto-wall in 3D.** Rejected *for authoring*: some kit modules have integral
+  walls and there are corner variants, so a generic auto-wall pass would
+  conflict with authored intent. (Exception: at runtime, a BLOCKED doorway —
+  one with no partner this maze — IS sealed with a single `template-wall` on
+  that cell edge. That's targeted, not a blanket interior auto-wall, and matches
+  2D, where blocked doorways render as solid walls.)
 - **Multi-floor / stairs in 3D.** Out of scope for the prototype. Stairs
   models excluded from manifest. Revisit if Discord feedback asks.
 - **Animation on the player model.** Rejected: Butter Robot is tracked, no
