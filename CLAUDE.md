@@ -39,7 +39,7 @@ spray-can) done. Phases 14–15 (quest mechanic) planned — see Phase Plan.
 | 10    | ✅ done      | 3D maze generator (no NESW typing) + doorway-plane teleport with yaw rotation |
 | 11    | ✅ done      | Portal rendering: prebuilt per-room groups, depth-bounded BFS with LOS chain pruning, multi-pass render with global clip planes per pass, portal-continuity teleport, self-in-loop via layer toggle. **RTT alternative tried and reverted — see Decisions** |
 | 12    | ✅ done      | Spray-can (2D): tinted #618 marks per instance, hold Space, 1-6/Q color |
-| 13    | ✅ done      | Spray-can (3D): LMB raycast, InstancedMesh quads per room group, 1-6/Q color |
+| 13    | ✅ done      | Spray-can (3D): LMB raycast (hold=trail), InstancedMesh quads per room group, 1-6/Q color, floor-plane default, **sprays through portals** (LOS-gated) |
 | 14    | ⬜ planned   | Button + exit-door quest (2D): randomized-order timed button run |
 | 15    | ⬜ planned   | Button + exit-door quest (3D): same mechanic in first-person |
 
@@ -332,8 +332,15 @@ Locked decisions:
   floor marks survive the depth test at glancing view angles near the player.
   Instancing keeps it **1 draw call per room regardless of mark count** — chosen
   over `DecalGeometry`, whose per-decal geometry + draw call would multiply
-  across the portal multi-pass. v1 sprays the current room only (raycasting
-  through portals onto neighbors is a later extension).
+  across the portal multi-pass.
+- **Spray through portals**: the raycast walks the renderer's visible set, tests
+  each visible room at its portal transform, and gates every hit by the same LOS
+  doorway-chain test the renderer uses (`lineThroughRect`) — so you can only mark
+  what you can actually see through an opening, never a neighbor's wall behind a
+  solid wall. Nearest valid hit across all rooms wins; the world hit is converted
+  into that room INSTANCE's local frame before storing, so it rides future
+  portal/loop transforms. (All rooms' floors share the world-y=0 plane, since
+  portal transforms only translate in XZ + rotate around Y.)
 
 ### Open design points (decide during phase planning)
 

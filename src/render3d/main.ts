@@ -31,8 +31,8 @@ import {
   type Maze3D,
 } from '../core3d/mazeGraph3d';
 import type { DoorwayDef } from '../core/doorway';
-import { PortalScene } from './portalScene';
-import { portalLocalTransform } from './portalGeom';
+import { PortalScene, type VisibleRoom } from './portalScene';
+import { portalLocalTransform, lineThroughRect } from './portalGeom';
 import { SprayLayer3D, SPRAY_COLORS, SPRAY_COLOR_COUNT, type ColorIndex } from '../core/spray';
 import { SprayMarksRenderer } from './sprayMarks';
 
@@ -524,85 +524,138 @@ function collectSprayTargets(group: THREE.Object3D): THREE.Mesh[] {
 }
 
 const _sprayDir = new THREE.Vector3();
-const _sprayNormal = new THREE.Vector3();
-// Flat ground plane at room-local y=0, used as the default spray target. The
-// floor backdrop spans the whole room, so this is gap-free and never culled —
-// unlike the kit's raised/angled corner pieces, whose slanted faces produce
-// dead zones (marks land tilted into the trim, reading as "can't spray"). For
-// a maze-mapping tool we want flat ground marks anyway; real mesh geometry is
+const _sprayNormal = new THREE.Vector3();   // world-space hit normal
+const _sprayLocalNrm = new THREE.Vector3(); // hit normal in the target room's frame
+const _sprayLocalPt = new THREE.Vector3();  // hit point in the target room's frame
+const _sprayInv = new THREE.Matrix4();      // inverse of a visible room's transform
+// Flat ground plane at world y=0. Portal transforms only translate in XZ and
+// rotate around Y, so EVERY visible room's floor stays at world y=0 — this one
+// plane serves them all. Used as the default spray target: the floor backdrop
+// spans the whole room, so it's gap-free and never culled, unlike the kit's
+// raised/angled corner pieces whose slanted faces produce dead zones. For a
+// maze-mapping tool we want flat ground marks anyway; real mesh geometry is
 // used only when the player directly faces a near vertical wall.
 const _floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _floorPt = new THREE.Vector3();
 const WALL_NORMAL_MAX_Y = 0.4; // |normal.y| below this counts as "wall-ish".
 
-// Spray the surface under the crosshair. Raycasts the current room group at
-// identity (so the world hit point/normal are already room-local), records the
-// mark, and rebuilds that room's mark mesh.
-function trySpray(): void {
-  if (!pointerLocked || usingDebugCam || !maze || !currentRoom) return;
-  const group = portalScene.getRoomGroup(currentRoomId);
-  if (!group) return;
+interface SprayCandidate {
+  roomId: number;
+  dist: number;
+  lx: number; ly: number; lz: number;   // hit point, target room's local frame
+  nx: number; ny: number; nz: number;   // hit normal, target room's local frame
+}
 
-  // The render loop scratches group matrices and visibility per pass; pin the
-  // current room to identity + visible for a clean raycast, then restore.
-  // Group at identity ⇒ world coords == room-local coords throughout.
-  const savedVisible = group.visible;
-  group.matrix.identity();
-  group.visible = true;
-  group.updateMatrixWorld(true);
+// Spray the surface under the crosshair — including surfaces seen THROUGH a
+// portal. We walk the same visible set the renderer uses; for each visible
+// room we raycast its geometry (and its floor plane) at that room's portal
+// transform, gate the hit by the LOS doorway chain (so you can only mark what
+// you can actually see through the opening), and keep the nearest candidate
+// across all rooms. The winning hit is converted into that room INSTANCE's
+// local frame before storing, so it rides every future portal/loop transform.
+function trySpray(): void {
+  if (!pointerLocked || usingDebugCam || !maze) return;
 
   fpsCam.getWorldDirection(_sprayDir);
   sprayRaycaster.set(fpsCam.position, _sprayDir);
   sprayRaycaster.far = SPRAY_MAX_DIST;
+
+  const visible = portalScene.computeVisibleSet(fpsCam.position, currentRoomId, {
+    maxDepth: MAX_PORTAL_DEPTH,
+    losSampleN: LOS_SAMPLE_N,
+  });
+
+  let best: SprayCandidate | null = null;
+  for (const vr of visible) {
+    const group = portalScene.getRoomGroup(vr.roomId);
+    const inst = roomById3D(maze, vr.roomId);
+    if (!group || !inst) continue;
+    const c = considerRoom(vr, group, inst.template, best ? best.dist : Infinity);
+    if (c) best = c;
+  }
+
+  if (!best) return;
+  sprayLayer.add(best.roomId, {
+    x: best.lx, y: best.ly, z: best.lz,
+    nx: best.nx, ny: best.ny, nz: best.nz,
+    color: activeColor,
+  });
+  const g = portalScene.getRoomGroup(best.roomId);
+  if (g) sprayMarks.apply(g, sprayLayer.get(best.roomId));
+}
+
+// Raycast one visible room at its portal transform. Returns the nearest spray
+// candidate in that room's local frame if it beats `bestDist` and is visible
+// through the LOS chain, else null.
+function considerRoom(
+  vr: VisibleRoom, group: THREE.Group, room: RoomTemplate3D, bestDist: number,
+): SprayCandidate | null {
+  // Pose the group at this room's portal transform so the raycast + floor
+  // intersection land in the same world frame the player sees. The render
+  // loop rewrites matrix/visibility next frame, so no restore is needed.
+  group.matrix.copy(vr.transform);
+  group.visible = true;
+  group.updateMatrixWorld(true);
+  _sprayInv.copy(vr.transform).invert();
+
+  // The hit must be reachable through every doorway on the chain back to the
+  // player (empty chain at depth 0 ⇒ trivially visible). Same LOS test the
+  // renderer uses, so you can't mark a neighbour's wall you can't actually see.
+  const losOk = (wp: THREE.Vector3): boolean => {
+    for (const rect of vr.chain) if (!lineThroughRect(fpsCam.position, wp, rect)) return false;
+    return true;
+  };
+
   const hits = sprayRaycaster.intersectObjects(collectSprayTargets(group), false);
   const meshHit = hits[0];
+  const meshOk = !!meshHit && meshHit.distance <= SPRAY_MAX_DIST && losOk(meshHit.point);
+  if (meshOk) {
+    _sprayNormal.set(0, 1, 0);
+    if (meshHit!.face) {
+      _sprayNormal.copy(meshHit!.face.normal).transformDirection(meshHit!.object.matrixWorld).normalize();
+    }
+  }
 
-  group.visible = savedVisible;
-
-  // Floor-plane hit, bounded to the room footprint so aiming over a wall top
-  // doesn't drop a mark out in the void beyond the room.
+  // Floor-plane hit, bounded to THIS room's footprint (checked in its local
+  // frame) so aiming over a wall top doesn't drop a mark out in the void.
   let floorOk = false;
   let floorDist = Infinity;
-  if (sprayRaycaster.ray.intersectPlane(_floorPlane, _floorPt)) {
-    const W = currentRoom.width * CELL;
-    const H = currentRoom.height * CELL;
-    if (_floorPt.x >= 0 && _floorPt.x <= W && _floorPt.z >= 0 && _floorPt.z <= H) {
+  if (sprayRaycaster.ray.intersectPlane(_floorPlane, _floorPt) && losOk(_floorPt)) {
+    _sprayLocalPt.copy(_floorPt).applyMatrix4(_sprayInv);
+    const W = room.width * CELL;
+    const H = room.height * CELL;
+    if (_sprayLocalPt.x >= 0 && _sprayLocalPt.x <= W && _sprayLocalPt.z >= 0 && _sprayLocalPt.z <= H) {
       floorDist = fpsCam.position.distanceTo(_floorPt);
       floorOk = floorDist <= SPRAY_MAX_DIST;
     }
   }
 
-  // Decide between the real mesh hit and the flat floor. Default to floor;
-  // only take the mesh when it's a near vertical surface the player is facing
-  // (a wall), or when there's no floor hit at all (e.g. looking up at the
-  // ceiling).
-  let useMesh = false;
-  if (meshHit && meshHit.distance <= SPRAY_MAX_DIST) {
-    _sprayNormal.set(0, 1, 0);
-    if (meshHit.face) {
-      _sprayNormal.copy(meshHit.face.normal).transformDirection(meshHit.object.matrixWorld).normalize();
-    }
-    const wallish = Math.abs(_sprayNormal.y) < WALL_NORMAL_MAX_Y;
-    if (!floorOk || (wallish && meshHit.distance < floorDist)) useMesh = true;
-  } else if (!floorOk) {
-    return; // nothing in range
-  }
+  // Default to the flat floor; take the mesh only when it's a near vertical
+  // surface the player faces (a wall) that's nearer than the floor, or when
+  // there's no floor hit (e.g. looking up at the ceiling).
+  const wallish = meshOk && Math.abs(_sprayNormal.y) < WALL_NORMAL_MAX_Y;
+  const useMesh = meshOk && (!floorOk || (wallish && meshHit!.distance < floorDist));
 
-  let px: number, py: number, pz: number;
+  let dist: number;
   if (useMesh) {
-    px = meshHit!.point.x; py = meshHit!.point.y; pz = meshHit!.point.z;
-    // _sprayNormal already set above.
+    dist = meshHit!.distance;
+    if (dist >= bestDist) return null;
+    _sprayLocalPt.copy(meshHit!.point).applyMatrix4(_sprayInv);
+    _sprayLocalNrm.copy(_sprayNormal).transformDirection(_sprayInv).normalize();
+  } else if (floorOk) {
+    dist = floorDist;
+    if (dist >= bestDist) return null;
+    _sprayLocalPt.copy(_floorPt).applyMatrix4(_sprayInv);
+    _sprayLocalNrm.set(0, 1, 0).transformDirection(_sprayInv).normalize();
   } else {
-    px = _floorPt.x; py = _floorPt.y; pz = _floorPt.z;
-    _sprayNormal.set(0, 1, 0);
+    return null; // nothing usable in this room
   }
 
-  sprayLayer.add(currentRoomId, {
-    x: px, y: py, z: pz,
-    nx: _sprayNormal.x, ny: _sprayNormal.y, nz: _sprayNormal.z,
-    color: activeColor,
-  });
-  sprayMarks.apply(group, sprayLayer.get(currentRoomId));
+  return {
+    roomId: vr.roomId, dist,
+    lx: _sprayLocalPt.x, ly: _sprayLocalPt.y, lz: _sprayLocalPt.z,
+    nx: _sprayLocalNrm.x, ny: _sprayLocalNrm.y, nz: _sprayLocalNrm.z,
+  };
 }
 
 let currentRoom: RoomTemplate3D | null = null;
