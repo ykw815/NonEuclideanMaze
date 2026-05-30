@@ -33,6 +33,7 @@ import {
 } from '../core3d/mazeGraph3d';
 
 import {
+  clipCameraForPortal,
   clipPlanesFromCamera,
   doorCenter,
   doorRectLocal,
@@ -266,9 +267,10 @@ export class PortalScene {
   private anySampleVisible(
     cam: THREE.Vector3, rect: DoorRect, chain: DoorRect[], n: number,
   ): boolean {
+    const losCam = chain.length > 0 ? clipCameraForPortal(cam, chain[0]!) : cam;
     const samples = sampleRectInterior(rect, n);
     sampleLoop: for (const s of samples) {
-      for (const r of chain) if (!lineThroughRect(cam, s, r)) continue sampleLoop;
+      for (const r of chain) if (!lineThroughRect(losCam, s, r)) continue sampleLoop;
       return true;
     }
     return false;

@@ -20,6 +20,13 @@ import type { DoorSide, DoorwayDef } from '../core/doorway';
 // frustum volume but are harmless.
 export const DOORWAY_HEIGHT = 4.0;
 
+// When the camera sits on (or just outside) a doorway plane, the four
+// clip planes through camera + door edges become degenerate and the remote
+// room pass clips everything — a dark void in the opening. Match the 2D
+// renderer's FRUSTUM_APEX_EPS: nudge the clip apex this far into the room
+// interior along the doorway normal before building planes.
+export const CLIP_APEX_EPS = 0.05;
+
 // Angle around +Y, measured so a vector (cos θ, 0, -sin θ) — the result of
 // rotating (1, 0, 0) by `THREE.Matrix4.makeRotationY(θ)` — lands at that
 // angle. So +X ⇒ 0, -Z ⇒ π/2, -X ⇒ π, +Z ⇒ -π/2.
@@ -184,6 +191,7 @@ export function sampleRectInterior(rect: DoorRect, n = 3): THREE.Vector3[] {
 // flip the sign so the normal points toward the rect's centre — that
 // disambiguates which side of each plane is "in".
 export function clipPlanesFromCamera(camera: THREE.Vector3, rect: DoorRect): THREE.Plane[] {
+  const apex = clipCameraForPortal(camera, rect);
   const c0 = rect.origin.clone();
   const c1 = rect.origin.clone().add(rect.uAxis);
   const c2 = rect.origin.clone().add(rect.uAxis).add(rect.vAxis);
@@ -191,11 +199,27 @@ export function clipPlanesFromCamera(camera: THREE.Vector3, rect: DoorRect): THR
   const centre = doorCenter(rect);
 
   return [
-    planeThroughCameraEdge(camera, c0, c1, centre),
-    planeThroughCameraEdge(camera, c1, c2, centre),
-    planeThroughCameraEdge(camera, c2, c3, centre),
-    planeThroughCameraEdge(camera, c3, c0, centre),
+    planeThroughCameraEdge(apex, c0, c1, centre),
+    planeThroughCameraEdge(apex, c1, c2, centre),
+    planeThroughCameraEdge(apex, c2, c3, centre),
+    planeThroughCameraEdge(apex, c3, c0, centre),
   ];
+}
+
+// Push the clip apex at least CLIP_APEX_EPS into the room interior (the
+// side opposite `rect.outward`) so portal frustum planes stay non-degenerate
+// when the player stands in a doorway or straddles the plane mid-crossing.
+export function clipCameraForPortal(
+  camera: THREE.Vector3,
+  rect: DoorRect,
+  eps = CLIP_APEX_EPS,
+): THREE.Vector3 {
+  _clipCam.copy(camera);
+  const dist = rect.outward.dot(_tmpV1.subVectors(_clipCam, rect.origin));
+  if (dist > -eps) {
+    _clipCam.addScaledVector(rect.outward, -eps - dist);
+  }
+  return _clipCam;
 }
 
 function planeThroughCameraEdge(
@@ -221,3 +245,4 @@ const _tmpV2 = new THREE.Vector3();
 const _tmpDir = new THREE.Vector3();
 const _tmpHit = new THREE.Vector3();
 const _tmpLocal = new THREE.Vector3();
+const _clipCam = new THREE.Vector3();
