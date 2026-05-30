@@ -1,11 +1,15 @@
 // Metadata for the Kenney 1-bit pack tilesheet used by the 2D renderer and
 // editor. See CLAUDE.md "Asset Plan" for source / authorship.
 
-export const TILESET_URL = '/kenney_1-bit-pack/Tilesheet/colored_packed.png';
+import { baseUrl } from './baseUrl';
+
+export const TILESET_URL = baseUrl('kenney_1-bit-pack/Tilesheet/colored_packed.png');
 // Same layout as TILESET_URL but with transparent backgrounds — used for
 // overlays (player sprite, locked-door icon) that need to sit on top of room
 // tiles without occluding them.
-export const TILESET_TRANSPARENT_URL = '/kenney_1-bit-pack/Tilesheet/colored-transparent_packed.png';
+export const TILESET_TRANSPARENT_URL = baseUrl(
+  'kenney_1-bit-pack/Tilesheet/colored-transparent_packed.png',
+);
 export const TILE_SIZE = 16;          // px per tile in the source image
 export const TILE_COLS = 49;
 export const TILE_ROWS = 22;

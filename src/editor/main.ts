@@ -8,6 +8,7 @@ import {
   validateRoom,
 } from '../core/roomTemplate';
 import { TILE_COUNT, TILESET_URL, isValidTileId, tilePixelOffset } from '../core/tileset';
+import { baseUrl } from '../core/baseUrl';
 
 let currentRoom: RoomTemplate | null = null;
 let roomList: string[] = [];
@@ -38,21 +39,21 @@ const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 // ---------- API ----------
 
 async function fetchRoomList(): Promise<string[]> {
-  const res = await fetch('/api/rooms');
+  const res = await fetch(baseUrl('api/rooms'));
   if (!res.ok) throw new Error('Failed to list rooms');
   const data = (await res.json()) as { ids: string[] };
   return data.ids;
 }
 
 async function fetchRoom(id: string): Promise<RoomTemplate> {
-  const res = await fetch(`/api/rooms/${encodeURIComponent(id)}`);
+  const res = await fetch(baseUrl(`api/rooms/${encodeURIComponent(id)}`));
   if (!res.ok) throw new Error(`Failed to load room ${id}`);
   const raw = (await res.json()) as Record<string, unknown> & { id: string };
   return normalizeRoom(raw);
 }
 
 async function saveRoom(room: RoomTemplate): Promise<void> {
-  const res = await fetch(`/api/rooms/${encodeURIComponent(room.id)}`, {
+  const res = await fetch(baseUrl(`api/rooms/${encodeURIComponent(room.id)}`), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(room),
@@ -61,7 +62,7 @@ async function saveRoom(room: RoomTemplate): Promise<void> {
 }
 
 async function deleteRoomOnServer(id: string): Promise<void> {
-  const res = await fetch(`/api/rooms/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const res = await fetch(baseUrl(`api/rooms/${encodeURIComponent(id)}`), { method: 'DELETE' });
   if (!res.ok) throw new Error('Failed to delete');
 }
 

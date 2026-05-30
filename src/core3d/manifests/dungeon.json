@@ -2,15 +2,15 @@
   "kit": "dungeon",
   "cellMeters": 4,
   "textureVariants": [
-    "/kenney_modular-dungeon-kit_1.0/Models/GLB format/Textures/colormap.png",
-    "/kenney_modular-dungeon-kit_1.0/Models/Textures/variation-a.png",
-    "/kenney_modular-dungeon-kit_1.0/Models/Textures/variation-b.png"
+    "kenney_modular-dungeon-kit_1.0/Models/GLB format/Textures/colormap.png",
+    "kenney_modular-dungeon-kit_1.0/Models/Textures/variation-a.png",
+    "kenney_modular-dungeon-kit_1.0/Models/Textures/variation-b.png"
   ],
   "entries": [
     {
       "id": "dungeon:corridor-corner",
       "name": "corridor-corner",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-corner.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-corner.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -34,12 +34,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor-corner.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor-corner.png"
     },
     {
       "id": "dungeon:corridor-end",
       "name": "corridor-end",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-end.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-end.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -63,12 +63,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor-end.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor-end.png"
     },
     {
       "id": "dungeon:corridor-intersection",
       "name": "corridor-intersection",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-intersection.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-intersection.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -92,12 +92,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor-intersection.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor-intersection.png"
     },
     {
       "id": "dungeon:corridor-junction",
       "name": "corridor-junction",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-junction.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-junction.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -121,12 +121,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor-junction.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor-junction.png"
     },
     {
       "id": "dungeon:corridor-transition",
       "name": "corridor-transition",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-transition.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-transition.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -150,12 +150,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor-transition.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor-transition.png"
     },
     {
       "id": "dungeon:corridor-wide-corner",
       "name": "corridor-wide-corner",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-wide-corner.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-wide-corner.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -179,12 +179,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor-wide-corner.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor-wide-corner.png"
     },
     {
       "id": "dungeon:corridor-wide-end",
       "name": "corridor-wide-end",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-wide-end.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-wide-end.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -208,12 +208,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor-wide-end.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor-wide-end.png"
     },
     {
       "id": "dungeon:corridor-wide-intersection",
       "name": "corridor-wide-intersection",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-wide-intersection.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-wide-intersection.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -237,12 +237,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor-wide-intersection.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor-wide-intersection.png"
     },
     {
       "id": "dungeon:corridor-wide-junction",
       "name": "corridor-wide-junction",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-wide-junction.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-wide-junction.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -266,12 +266,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor-wide-junction.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor-wide-junction.png"
     },
     {
       "id": "dungeon:corridor-wide",
       "name": "corridor-wide",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-wide.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor-wide.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -295,12 +295,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor-wide.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor-wide.png"
     },
     {
       "id": "dungeon:corridor",
       "name": "corridor",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/corridor.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -324,12 +324,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/corridor.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/corridor.png"
     },
     {
       "id": "dungeon:gate",
       "name": "gate",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/gate.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/gate.glb",
       "kind": "wall",
       "occupiesCells": false,
       "footprintCells": null,
@@ -350,12 +350,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/gate.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/gate.png"
     },
     {
       "id": "dungeon:room-corner",
       "name": "room-corner",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/room-corner.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/room-corner.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -379,12 +379,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/room-corner.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/room-corner.png"
     },
     {
       "id": "dungeon:room-large-variation",
       "name": "room-large-variation",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/room-large-variation.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/room-large-variation.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -408,12 +408,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/room-large-variation.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/room-large-variation.png"
     },
     {
       "id": "dungeon:room-large",
       "name": "room-large",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/room-large.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/room-large.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -437,12 +437,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/room-large.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/room-large.png"
     },
     {
       "id": "dungeon:room-small-variation",
       "name": "room-small-variation",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/room-small-variation.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/room-small-variation.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -466,12 +466,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/room-small-variation.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/room-small-variation.png"
     },
     {
       "id": "dungeon:room-small",
       "name": "room-small",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/room-small.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/room-small.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -495,12 +495,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/room-small.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/room-small.png"
     },
     {
       "id": "dungeon:room-wide-variation",
       "name": "room-wide-variation",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/room-wide-variation.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/room-wide-variation.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -524,12 +524,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/room-wide-variation.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/room-wide-variation.png"
     },
     {
       "id": "dungeon:room-wide",
       "name": "room-wide",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/room-wide.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/room-wide.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -553,12 +553,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/room-wide.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/room-wide.png"
     },
     {
       "id": "dungeon:template-corner",
       "name": "template-corner",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-corner.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-corner.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -582,12 +582,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-corner.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-corner.png"
     },
     {
       "id": "dungeon:template-detail",
       "name": "template-detail",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-detail.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-detail.glb",
       "kind": "deco",
       "occupiesCells": false,
       "footprintCells": null,
@@ -608,12 +608,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-detail.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-detail.png"
     },
     {
       "id": "dungeon:template-floor-big",
       "name": "template-floor-big",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-big.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-big.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -637,12 +637,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-floor-big.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-floor-big.png"
     },
     {
       "id": "dungeon:template-floor-detail-a",
       "name": "template-floor-detail-a",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-detail-a.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-detail-a.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -666,12 +666,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-floor-detail-a.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-floor-detail-a.png"
     },
     {
       "id": "dungeon:template-floor-detail",
       "name": "template-floor-detail",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-detail.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-detail.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -695,12 +695,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-floor-detail.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-floor-detail.png"
     },
     {
       "id": "dungeon:template-floor-layer-hole",
       "name": "template-floor-layer-hole",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-layer-hole.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-layer-hole.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -724,12 +724,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-floor-layer-hole.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-floor-layer-hole.png"
     },
     {
       "id": "dungeon:template-floor-layer-raised",
       "name": "template-floor-layer-raised",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-layer-raised.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-layer-raised.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -753,12 +753,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-floor-layer-raised.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-floor-layer-raised.png"
     },
     {
       "id": "dungeon:template-floor-layer",
       "name": "template-floor-layer",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-layer.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor-layer.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -782,12 +782,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-floor-layer.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-floor-layer.png"
     },
     {
       "id": "dungeon:template-floor",
       "name": "template-floor",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-floor.glb",
       "kind": "module",
       "occupiesCells": true,
       "footprintCells": [
@@ -811,12 +811,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-floor.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-floor.png"
     },
     {
       "id": "dungeon:template-wall-corner",
       "name": "template-wall-corner",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall-corner.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall-corner.glb",
       "kind": "wall",
       "occupiesCells": false,
       "footprintCells": null,
@@ -837,12 +837,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-wall-corner.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-wall-corner.png"
     },
     {
       "id": "dungeon:template-wall-detail-a",
       "name": "template-wall-detail-a",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall-detail-a.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall-detail-a.glb",
       "kind": "wall",
       "occupiesCells": false,
       "footprintCells": null,
@@ -863,12 +863,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-wall-detail-a.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-wall-detail-a.png"
     },
     {
       "id": "dungeon:template-wall-half",
       "name": "template-wall-half",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall-half.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall-half.glb",
       "kind": "wall",
       "occupiesCells": false,
       "footprintCells": null,
@@ -889,12 +889,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-wall-half.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-wall-half.png"
     },
     {
       "id": "dungeon:template-wall-stairs",
       "name": "template-wall-stairs",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall-stairs.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall-stairs.glb",
       "kind": "wall",
       "occupiesCells": false,
       "footprintCells": null,
@@ -915,12 +915,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-wall-stairs.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-wall-stairs.png"
     },
     {
       "id": "dungeon:template-wall-top",
       "name": "template-wall-top",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall-top.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall-top.glb",
       "kind": "wall",
       "occupiesCells": false,
       "footprintCells": null,
@@ -941,12 +941,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-wall-top.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-wall-top.png"
     },
     {
       "id": "dungeon:template-wall",
       "name": "template-wall",
-      "file": "/kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall.glb",
+      "file": "kenney_modular-dungeon-kit_1.0/Models/GLB format/template-wall.glb",
       "kind": "wall",
       "occupiesCells": false,
       "footprintCells": null,
@@ -967,7 +967,7 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_modular-dungeon-kit_1.0/Previews/template-wall.png"
+      "preview": "kenney_modular-dungeon-kit_1.0/Previews/template-wall.png"
     }
   ]
 }

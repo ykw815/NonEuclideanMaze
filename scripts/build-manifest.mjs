@@ -176,13 +176,13 @@ function buildModularKit(kitFolder, kitId) {
       continue;
     }
 
-    const preview = '/' + relative(ASSET, join(previewsDir, name + '.png')).replaceAll('\\', '/');
+    const preview = relative(ASSET, join(previewsDir, name + '.png')).replaceAll('\\', '/');
     const previewExists = existsSync(join(previewsDir, name + '.png'));
 
     entries.push({
       id: `${kitId}:${name}`,
       name,
-      file: '/' + relative(ASSET, fullPath).replaceAll('\\', '/'),
+      file: relative(ASSET, fullPath).replaceAll('\\', '/'),
       kind: cls.kind,
       occupiesCells: cls.occupiesCells,
       footprintCells: footprint,
@@ -216,13 +216,13 @@ function buildFurnitureKit() {
       skipped.push({ name, reason: 'no POSITION accessor with min/max' });
       continue;
     }
-    const preview = '/' + relative(ASSET, join(sideDir, name + '.png')).replaceAll('\\', '/');
+    const preview = relative(ASSET, join(sideDir, name + '.png')).replaceAll('\\', '/');
     const previewExists = existsSync(join(sideDir, name + '.png'));
 
     entries.push({
       id: `furniture:${name}`,
       name,
-      file: '/' + relative(ASSET, fullPath).replaceAll('\\', '/'),
+      file: relative(ASSET, fullPath).replaceAll('\\', '/'),
       kind: cls.kind,
       mount: cls.mount,
       occupiesCells: false,
@@ -250,11 +250,10 @@ function writeManifest(filename, body) {
 }
 
 function textureVariants(kitFolder) {
-  const base = `/${kitFolder}`;
   return [
-    `${base}/Models/GLB format/Textures/colormap.png`,
-    `${base}/Models/Textures/variation-a.png`,
-    `${base}/Models/Textures/variation-b.png`,
+    `${kitFolder}/Models/GLB format/Textures/colormap.png`,
+    `${kitFolder}/Models/Textures/variation-a.png`,
+    `${kitFolder}/Models/Textures/variation-b.png`,
   ];
 }
 

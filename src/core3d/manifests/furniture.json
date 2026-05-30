@@ -6,7 +6,7 @@
     {
       "id": "furniture:bathroomCabinet",
       "name": "bathroomCabinet",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bathroomCabinet.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bathroomCabinet.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -28,12 +28,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bathroomCabinet.png"
+      "preview": "kenney_furniture-kit/Side/bathroomCabinet.png"
     },
     {
       "id": "furniture:bathroomCabinetDrawer",
       "name": "bathroomCabinetDrawer",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bathroomCabinetDrawer.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bathroomCabinetDrawer.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -55,12 +55,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bathroomCabinetDrawer.png"
+      "preview": "kenney_furniture-kit/Side/bathroomCabinetDrawer.png"
     },
     {
       "id": "furniture:bathroomMirror",
       "name": "bathroomMirror",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bathroomMirror.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bathroomMirror.glb",
       "kind": "deco",
       "mount": "wall",
       "occupiesCells": false,
@@ -82,12 +82,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 1.5,
-      "preview": "/kenney_furniture-kit/Side/bathroomMirror.png"
+      "preview": "kenney_furniture-kit/Side/bathroomMirror.png"
     },
     {
       "id": "furniture:bathroomSink",
       "name": "bathroomSink",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bathroomSink.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bathroomSink.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -109,12 +109,12 @@
       ],
       "baseY": 0.4,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bathroomSink.png"
+      "preview": "kenney_furniture-kit/Side/bathroomSink.png"
     },
     {
       "id": "furniture:bathroomSinkSquare",
       "name": "bathroomSinkSquare",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bathroomSinkSquare.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bathroomSinkSquare.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -136,12 +136,12 @@
       ],
       "baseY": -0.0568,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bathroomSinkSquare.png"
+      "preview": "kenney_furniture-kit/Side/bathroomSinkSquare.png"
     },
     {
       "id": "furniture:bathtub",
       "name": "bathtub",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bathtub.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bathtub.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -163,12 +163,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bathtub.png"
+      "preview": "kenney_furniture-kit/Side/bathtub.png"
     },
     {
       "id": "furniture:bear",
       "name": "bear",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bear.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bear.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -190,12 +190,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bear.png"
+      "preview": "kenney_furniture-kit/Side/bear.png"
     },
     {
       "id": "furniture:bedBunk",
       "name": "bedBunk",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bedBunk.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bedBunk.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -217,12 +217,12 @@
       ],
       "baseY": 0.13,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bedBunk.png"
+      "preview": "kenney_furniture-kit/Side/bedBunk.png"
     },
     {
       "id": "furniture:bedDouble",
       "name": "bedDouble",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bedDouble.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bedDouble.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -244,12 +244,12 @@
       ],
       "baseY": 0.13,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bedDouble.png"
+      "preview": "kenney_furniture-kit/Side/bedDouble.png"
     },
     {
       "id": "furniture:bedSingle",
       "name": "bedSingle",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bedSingle.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bedSingle.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -271,12 +271,12 @@
       ],
       "baseY": 0.13,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bedSingle.png"
+      "preview": "kenney_furniture-kit/Side/bedSingle.png"
     },
     {
       "id": "furniture:bench",
       "name": "bench",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bench.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bench.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -298,12 +298,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bench.png"
+      "preview": "kenney_furniture-kit/Side/bench.png"
     },
     {
       "id": "furniture:benchCushion",
       "name": "benchCushion",
-      "file": "/kenney_furniture-kit/Models/GLTF format/benchCushion.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/benchCushion.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -325,12 +325,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/benchCushion.png"
+      "preview": "kenney_furniture-kit/Side/benchCushion.png"
     },
     {
       "id": "furniture:benchCushionLow",
       "name": "benchCushionLow",
-      "file": "/kenney_furniture-kit/Models/GLTF format/benchCushionLow.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/benchCushionLow.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -352,12 +352,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/benchCushionLow.png"
+      "preview": "kenney_furniture-kit/Side/benchCushionLow.png"
     },
     {
       "id": "furniture:bookcaseClosed",
       "name": "bookcaseClosed",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bookcaseClosed.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bookcaseClosed.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -379,12 +379,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bookcaseClosed.png"
+      "preview": "kenney_furniture-kit/Side/bookcaseClosed.png"
     },
     {
       "id": "furniture:bookcaseClosedDoors",
       "name": "bookcaseClosedDoors",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bookcaseClosedDoors.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bookcaseClosedDoors.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -406,12 +406,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bookcaseClosedDoors.png"
+      "preview": "kenney_furniture-kit/Side/bookcaseClosedDoors.png"
     },
     {
       "id": "furniture:bookcaseClosedWide",
       "name": "bookcaseClosedWide",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bookcaseClosedWide.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bookcaseClosedWide.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -433,12 +433,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bookcaseClosedWide.png"
+      "preview": "kenney_furniture-kit/Side/bookcaseClosedWide.png"
     },
     {
       "id": "furniture:bookcaseOpen",
       "name": "bookcaseOpen",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bookcaseOpen.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bookcaseOpen.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -460,12 +460,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bookcaseOpen.png"
+      "preview": "kenney_furniture-kit/Side/bookcaseOpen.png"
     },
     {
       "id": "furniture:bookcaseOpenLow",
       "name": "bookcaseOpenLow",
-      "file": "/kenney_furniture-kit/Models/GLTF format/bookcaseOpenLow.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/bookcaseOpenLow.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -487,12 +487,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/bookcaseOpenLow.png"
+      "preview": "kenney_furniture-kit/Side/bookcaseOpenLow.png"
     },
     {
       "id": "furniture:books",
       "name": "books",
-      "file": "/kenney_furniture-kit/Models/GLTF format/books.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/books.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -514,12 +514,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/books.png"
+      "preview": "kenney_furniture-kit/Side/books.png"
     },
     {
       "id": "furniture:cabinetBed",
       "name": "cabinetBed",
-      "file": "/kenney_furniture-kit/Models/GLTF format/cabinetBed.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/cabinetBed.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -541,12 +541,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/cabinetBed.png"
+      "preview": "kenney_furniture-kit/Side/cabinetBed.png"
     },
     {
       "id": "furniture:cabinetBedDrawer",
       "name": "cabinetBedDrawer",
-      "file": "/kenney_furniture-kit/Models/GLTF format/cabinetBedDrawer.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/cabinetBedDrawer.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -568,12 +568,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/cabinetBedDrawer.png"
+      "preview": "kenney_furniture-kit/Side/cabinetBedDrawer.png"
     },
     {
       "id": "furniture:cabinetBedDrawerTable",
       "name": "cabinetBedDrawerTable",
-      "file": "/kenney_furniture-kit/Models/GLTF format/cabinetBedDrawerTable.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/cabinetBedDrawerTable.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -595,12 +595,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/cabinetBedDrawerTable.png"
+      "preview": "kenney_furniture-kit/Side/cabinetBedDrawerTable.png"
     },
     {
       "id": "furniture:cabinetTelevision",
       "name": "cabinetTelevision",
-      "file": "/kenney_furniture-kit/Models/GLTF format/cabinetTelevision.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/cabinetTelevision.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -622,12 +622,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/cabinetTelevision.png"
+      "preview": "kenney_furniture-kit/Side/cabinetTelevision.png"
     },
     {
       "id": "furniture:cabinetTelevisionDoors",
       "name": "cabinetTelevisionDoors",
-      "file": "/kenney_furniture-kit/Models/GLTF format/cabinetTelevisionDoors.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/cabinetTelevisionDoors.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -649,12 +649,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/cabinetTelevisionDoors.png"
+      "preview": "kenney_furniture-kit/Side/cabinetTelevisionDoors.png"
     },
     {
       "id": "furniture:cardboardBoxClosed",
       "name": "cardboardBoxClosed",
-      "file": "/kenney_furniture-kit/Models/GLTF format/cardboardBoxClosed.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/cardboardBoxClosed.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -676,12 +676,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/cardboardBoxClosed.png"
+      "preview": "kenney_furniture-kit/Side/cardboardBoxClosed.png"
     },
     {
       "id": "furniture:cardboardBoxOpen",
       "name": "cardboardBoxOpen",
-      "file": "/kenney_furniture-kit/Models/GLTF format/cardboardBoxOpen.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/cardboardBoxOpen.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -703,12 +703,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/cardboardBoxOpen.png"
+      "preview": "kenney_furniture-kit/Side/cardboardBoxOpen.png"
     },
     {
       "id": "furniture:ceilingFan",
       "name": "ceilingFan",
-      "file": "/kenney_furniture-kit/Models/GLTF format/ceilingFan.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/ceilingFan.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -730,12 +730,12 @@
       ],
       "baseY": 0.1337,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/ceilingFan.png"
+      "preview": "kenney_furniture-kit/Side/ceilingFan.png"
     },
     {
       "id": "furniture:chair",
       "name": "chair",
-      "file": "/kenney_furniture-kit/Models/GLTF format/chair.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/chair.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -757,12 +757,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/chair.png"
+      "preview": "kenney_furniture-kit/Side/chair.png"
     },
     {
       "id": "furniture:chairCushion",
       "name": "chairCushion",
-      "file": "/kenney_furniture-kit/Models/GLTF format/chairCushion.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/chairCushion.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -784,12 +784,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/chairCushion.png"
+      "preview": "kenney_furniture-kit/Side/chairCushion.png"
     },
     {
       "id": "furniture:chairDesk",
       "name": "chairDesk",
-      "file": "/kenney_furniture-kit/Models/GLTF format/chairDesk.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/chairDesk.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -811,12 +811,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/chairDesk.png"
+      "preview": "kenney_furniture-kit/Side/chairDesk.png"
     },
     {
       "id": "furniture:chairModernCushion",
       "name": "chairModernCushion",
-      "file": "/kenney_furniture-kit/Models/GLTF format/chairModernCushion.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/chairModernCushion.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -838,12 +838,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/chairModernCushion.png"
+      "preview": "kenney_furniture-kit/Side/chairModernCushion.png"
     },
     {
       "id": "furniture:chairModernFrameCushion",
       "name": "chairModernFrameCushion",
-      "file": "/kenney_furniture-kit/Models/GLTF format/chairModernFrameCushion.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/chairModernFrameCushion.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -865,12 +865,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/chairModernFrameCushion.png"
+      "preview": "kenney_furniture-kit/Side/chairModernFrameCushion.png"
     },
     {
       "id": "furniture:chairRounded",
       "name": "chairRounded",
-      "file": "/kenney_furniture-kit/Models/GLTF format/chairRounded.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/chairRounded.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -892,12 +892,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/chairRounded.png"
+      "preview": "kenney_furniture-kit/Side/chairRounded.png"
     },
     {
       "id": "furniture:coatRack",
       "name": "coatRack",
-      "file": "/kenney_furniture-kit/Models/GLTF format/coatRack.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/coatRack.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -919,12 +919,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/coatRack.png"
+      "preview": "kenney_furniture-kit/Side/coatRack.png"
     },
     {
       "id": "furniture:coatRackStanding",
       "name": "coatRackStanding",
-      "file": "/kenney_furniture-kit/Models/GLTF format/coatRackStanding.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/coatRackStanding.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -946,12 +946,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/coatRackStanding.png"
+      "preview": "kenney_furniture-kit/Side/coatRackStanding.png"
     },
     {
       "id": "furniture:computerKeyboard",
       "name": "computerKeyboard",
-      "file": "/kenney_furniture-kit/Models/GLTF format/computerKeyboard.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/computerKeyboard.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -973,12 +973,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/computerKeyboard.png"
+      "preview": "kenney_furniture-kit/Side/computerKeyboard.png"
     },
     {
       "id": "furniture:computerMouse",
       "name": "computerMouse",
-      "file": "/kenney_furniture-kit/Models/GLTF format/computerMouse.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/computerMouse.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1000,12 +1000,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/computerMouse.png"
+      "preview": "kenney_furniture-kit/Side/computerMouse.png"
     },
     {
       "id": "furniture:computerScreen",
       "name": "computerScreen",
-      "file": "/kenney_furniture-kit/Models/GLTF format/computerScreen.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/computerScreen.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1027,12 +1027,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/computerScreen.png"
+      "preview": "kenney_furniture-kit/Side/computerScreen.png"
     },
     {
       "id": "furniture:desk",
       "name": "desk",
-      "file": "/kenney_furniture-kit/Models/GLTF format/desk.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/desk.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1054,12 +1054,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/desk.png"
+      "preview": "kenney_furniture-kit/Side/desk.png"
     },
     {
       "id": "furniture:deskCorner",
       "name": "deskCorner",
-      "file": "/kenney_furniture-kit/Models/GLTF format/deskCorner.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/deskCorner.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1081,12 +1081,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/deskCorner.png"
+      "preview": "kenney_furniture-kit/Side/deskCorner.png"
     },
     {
       "id": "furniture:doorway",
       "name": "doorway",
-      "file": "/kenney_furniture-kit/Models/GLTF format/doorway.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/doorway.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1108,12 +1108,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/doorway.png"
+      "preview": "kenney_furniture-kit/Side/doorway.png"
     },
     {
       "id": "furniture:doorwayFront",
       "name": "doorwayFront",
-      "file": "/kenney_furniture-kit/Models/GLTF format/doorwayFront.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/doorwayFront.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1135,12 +1135,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/doorwayFront.png"
+      "preview": "kenney_furniture-kit/Side/doorwayFront.png"
     },
     {
       "id": "furniture:doorwayOpen",
       "name": "doorwayOpen",
-      "file": "/kenney_furniture-kit/Models/GLTF format/doorwayOpen.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/doorwayOpen.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1162,12 +1162,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/doorwayOpen.png"
+      "preview": "kenney_furniture-kit/Side/doorwayOpen.png"
     },
     {
       "id": "furniture:dryer",
       "name": "dryer",
-      "file": "/kenney_furniture-kit/Models/GLTF format/dryer.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/dryer.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1189,12 +1189,12 @@
       ],
       "baseY": 0.13,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/dryer.png"
+      "preview": "kenney_furniture-kit/Side/dryer.png"
     },
     {
       "id": "furniture:floorCorner",
       "name": "floorCorner",
-      "file": "/kenney_furniture-kit/Models/GLTF format/floorCorner.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/floorCorner.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1216,12 +1216,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/floorCorner.png"
+      "preview": "kenney_furniture-kit/Side/floorCorner.png"
     },
     {
       "id": "furniture:floorCornerRound",
       "name": "floorCornerRound",
-      "file": "/kenney_furniture-kit/Models/GLTF format/floorCornerRound.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/floorCornerRound.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1243,12 +1243,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/floorCornerRound.png"
+      "preview": "kenney_furniture-kit/Side/floorCornerRound.png"
     },
     {
       "id": "furniture:floorFull",
       "name": "floorFull",
-      "file": "/kenney_furniture-kit/Models/GLTF format/floorFull.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/floorFull.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1270,12 +1270,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/floorFull.png"
+      "preview": "kenney_furniture-kit/Side/floorFull.png"
     },
     {
       "id": "furniture:floorHalf",
       "name": "floorHalf",
-      "file": "/kenney_furniture-kit/Models/GLTF format/floorHalf.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/floorHalf.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1297,12 +1297,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/floorHalf.png"
+      "preview": "kenney_furniture-kit/Side/floorHalf.png"
     },
     {
       "id": "furniture:hoodLarge",
       "name": "hoodLarge",
-      "file": "/kenney_furniture-kit/Models/GLTF format/hoodLarge.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/hoodLarge.glb",
       "kind": "deco",
       "mount": "wall",
       "occupiesCells": false,
@@ -1324,12 +1324,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 1.5,
-      "preview": "/kenney_furniture-kit/Side/hoodLarge.png"
+      "preview": "kenney_furniture-kit/Side/hoodLarge.png"
     },
     {
       "id": "furniture:hoodModern",
       "name": "hoodModern",
-      "file": "/kenney_furniture-kit/Models/GLTF format/hoodModern.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/hoodModern.glb",
       "kind": "deco",
       "mount": "wall",
       "occupiesCells": false,
@@ -1351,12 +1351,12 @@
       ],
       "baseY": 0.03,
       "defaultHeight": 1.5,
-      "preview": "/kenney_furniture-kit/Side/hoodModern.png"
+      "preview": "kenney_furniture-kit/Side/hoodModern.png"
     },
     {
       "id": "furniture:kitchenBar",
       "name": "kitchenBar",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenBar.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenBar.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1378,12 +1378,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenBar.png"
+      "preview": "kenney_furniture-kit/Side/kitchenBar.png"
     },
     {
       "id": "furniture:kitchenBarEnd",
       "name": "kitchenBarEnd",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenBarEnd.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenBarEnd.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1405,12 +1405,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenBarEnd.png"
+      "preview": "kenney_furniture-kit/Side/kitchenBarEnd.png"
     },
     {
       "id": "furniture:kitchenBlender",
       "name": "kitchenBlender",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenBlender.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenBlender.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1432,12 +1432,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenBlender.png"
+      "preview": "kenney_furniture-kit/Side/kitchenBlender.png"
     },
     {
       "id": "furniture:kitchenCabinet",
       "name": "kitchenCabinet",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenCabinet.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenCabinet.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1459,12 +1459,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenCabinet.png"
+      "preview": "kenney_furniture-kit/Side/kitchenCabinet.png"
     },
     {
       "id": "furniture:kitchenCabinetCornerInner",
       "name": "kitchenCabinetCornerInner",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenCabinetCornerInner.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenCabinetCornerInner.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1486,12 +1486,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenCabinetCornerInner.png"
+      "preview": "kenney_furniture-kit/Side/kitchenCabinetCornerInner.png"
     },
     {
       "id": "furniture:kitchenCabinetCornerRound",
       "name": "kitchenCabinetCornerRound",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenCabinetCornerRound.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenCabinetCornerRound.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1513,12 +1513,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenCabinetCornerRound.png"
+      "preview": "kenney_furniture-kit/Side/kitchenCabinetCornerRound.png"
     },
     {
       "id": "furniture:kitchenCabinetDrawer",
       "name": "kitchenCabinetDrawer",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenCabinetDrawer.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenCabinetDrawer.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1540,12 +1540,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenCabinetDrawer.png"
+      "preview": "kenney_furniture-kit/Side/kitchenCabinetDrawer.png"
     },
     {
       "id": "furniture:kitchenCabinetUpper",
       "name": "kitchenCabinetUpper",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenCabinetUpper.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenCabinetUpper.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1567,12 +1567,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenCabinetUpper.png"
+      "preview": "kenney_furniture-kit/Side/kitchenCabinetUpper.png"
     },
     {
       "id": "furniture:kitchenCabinetUpperCorner",
       "name": "kitchenCabinetUpperCorner",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenCabinetUpperCorner.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenCabinetUpperCorner.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1594,12 +1594,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenCabinetUpperCorner.png"
+      "preview": "kenney_furniture-kit/Side/kitchenCabinetUpperCorner.png"
     },
     {
       "id": "furniture:kitchenCabinetUpperDouble",
       "name": "kitchenCabinetUpperDouble",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenCabinetUpperDouble.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenCabinetUpperDouble.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1621,12 +1621,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenCabinetUpperDouble.png"
+      "preview": "kenney_furniture-kit/Side/kitchenCabinetUpperDouble.png"
     },
     {
       "id": "furniture:kitchenCabinetUpperLow",
       "name": "kitchenCabinetUpperLow",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenCabinetUpperLow.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenCabinetUpperLow.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1648,12 +1648,12 @@
       ],
       "baseY": 0.1413,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenCabinetUpperLow.png"
+      "preview": "kenney_furniture-kit/Side/kitchenCabinetUpperLow.png"
     },
     {
       "id": "furniture:kitchenCoffeeMachine",
       "name": "kitchenCoffeeMachine",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenCoffeeMachine.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenCoffeeMachine.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1675,12 +1675,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenCoffeeMachine.png"
+      "preview": "kenney_furniture-kit/Side/kitchenCoffeeMachine.png"
     },
     {
       "id": "furniture:kitchenFridge",
       "name": "kitchenFridge",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenFridge.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenFridge.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1702,12 +1702,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenFridge.png"
+      "preview": "kenney_furniture-kit/Side/kitchenFridge.png"
     },
     {
       "id": "furniture:kitchenFridgeBuiltIn",
       "name": "kitchenFridgeBuiltIn",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenFridgeBuiltIn.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenFridgeBuiltIn.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1729,12 +1729,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenFridgeBuiltIn.png"
+      "preview": "kenney_furniture-kit/Side/kitchenFridgeBuiltIn.png"
     },
     {
       "id": "furniture:kitchenFridgeLarge",
       "name": "kitchenFridgeLarge",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenFridgeLarge.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenFridgeLarge.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1756,12 +1756,12 @@
       ],
       "baseY": 0.4032,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenFridgeLarge.png"
+      "preview": "kenney_furniture-kit/Side/kitchenFridgeLarge.png"
     },
     {
       "id": "furniture:kitchenFridgeSmall",
       "name": "kitchenFridgeSmall",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenFridgeSmall.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenFridgeSmall.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1783,12 +1783,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenFridgeSmall.png"
+      "preview": "kenney_furniture-kit/Side/kitchenFridgeSmall.png"
     },
     {
       "id": "furniture:kitchenMicrowave",
       "name": "kitchenMicrowave",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenMicrowave.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenMicrowave.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1810,12 +1810,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenMicrowave.png"
+      "preview": "kenney_furniture-kit/Side/kitchenMicrowave.png"
     },
     {
       "id": "furniture:kitchenSink",
       "name": "kitchenSink",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenSink.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenSink.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1837,12 +1837,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenSink.png"
+      "preview": "kenney_furniture-kit/Side/kitchenSink.png"
     },
     {
       "id": "furniture:kitchenStove",
       "name": "kitchenStove",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenStove.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenStove.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1864,12 +1864,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenStove.png"
+      "preview": "kenney_furniture-kit/Side/kitchenStove.png"
     },
     {
       "id": "furniture:kitchenStoveElectric",
       "name": "kitchenStoveElectric",
-      "file": "/kenney_furniture-kit/Models/GLTF format/kitchenStoveElectric.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/kitchenStoveElectric.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1891,12 +1891,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/kitchenStoveElectric.png"
+      "preview": "kenney_furniture-kit/Side/kitchenStoveElectric.png"
     },
     {
       "id": "furniture:lampRoundFloor",
       "name": "lampRoundFloor",
-      "file": "/kenney_furniture-kit/Models/GLTF format/lampRoundFloor.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/lampRoundFloor.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1918,12 +1918,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/lampRoundFloor.png"
+      "preview": "kenney_furniture-kit/Side/lampRoundFloor.png"
     },
     {
       "id": "furniture:lampRoundTable",
       "name": "lampRoundTable",
-      "file": "/kenney_furniture-kit/Models/GLTF format/lampRoundTable.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/lampRoundTable.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1945,12 +1945,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/lampRoundTable.png"
+      "preview": "kenney_furniture-kit/Side/lampRoundTable.png"
     },
     {
       "id": "furniture:lampSquareCeiling",
       "name": "lampSquareCeiling",
-      "file": "/kenney_furniture-kit/Models/GLTF format/lampSquareCeiling.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/lampSquareCeiling.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1972,12 +1972,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/lampSquareCeiling.png"
+      "preview": "kenney_furniture-kit/Side/lampSquareCeiling.png"
     },
     {
       "id": "furniture:lampSquareFloor",
       "name": "lampSquareFloor",
-      "file": "/kenney_furniture-kit/Models/GLTF format/lampSquareFloor.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/lampSquareFloor.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -1999,12 +1999,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/lampSquareFloor.png"
+      "preview": "kenney_furniture-kit/Side/lampSquareFloor.png"
     },
     {
       "id": "furniture:lampSquareTable",
       "name": "lampSquareTable",
-      "file": "/kenney_furniture-kit/Models/GLTF format/lampSquareTable.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/lampSquareTable.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2026,12 +2026,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/lampSquareTable.png"
+      "preview": "kenney_furniture-kit/Side/lampSquareTable.png"
     },
     {
       "id": "furniture:lampWall",
       "name": "lampWall",
-      "file": "/kenney_furniture-kit/Models/GLTF format/lampWall.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/lampWall.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2053,12 +2053,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/lampWall.png"
+      "preview": "kenney_furniture-kit/Side/lampWall.png"
     },
     {
       "id": "furniture:laptop",
       "name": "laptop",
-      "file": "/kenney_furniture-kit/Models/GLTF format/laptop.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/laptop.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2080,12 +2080,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/laptop.png"
+      "preview": "kenney_furniture-kit/Side/laptop.png"
     },
     {
       "id": "furniture:loungeChair",
       "name": "loungeChair",
-      "file": "/kenney_furniture-kit/Models/GLTF format/loungeChair.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/loungeChair.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2107,12 +2107,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/loungeChair.png"
+      "preview": "kenney_furniture-kit/Side/loungeChair.png"
     },
     {
       "id": "furniture:loungeChairRelax",
       "name": "loungeChairRelax",
-      "file": "/kenney_furniture-kit/Models/GLTF format/loungeChairRelax.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/loungeChairRelax.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2134,12 +2134,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/loungeChairRelax.png"
+      "preview": "kenney_furniture-kit/Side/loungeChairRelax.png"
     },
     {
       "id": "furniture:loungeDesignChair",
       "name": "loungeDesignChair",
-      "file": "/kenney_furniture-kit/Models/GLTF format/loungeDesignChair.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/loungeDesignChair.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2161,12 +2161,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/loungeDesignChair.png"
+      "preview": "kenney_furniture-kit/Side/loungeDesignChair.png"
     },
     {
       "id": "furniture:loungeDesignSofa",
       "name": "loungeDesignSofa",
-      "file": "/kenney_furniture-kit/Models/GLTF format/loungeDesignSofa.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/loungeDesignSofa.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2188,12 +2188,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/loungeDesignSofa.png"
+      "preview": "kenney_furniture-kit/Side/loungeDesignSofa.png"
     },
     {
       "id": "furniture:loungeDesignSofaCorner",
       "name": "loungeDesignSofaCorner",
-      "file": "/kenney_furniture-kit/Models/GLTF format/loungeDesignSofaCorner.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/loungeDesignSofaCorner.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2215,12 +2215,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/loungeDesignSofaCorner.png"
+      "preview": "kenney_furniture-kit/Side/loungeDesignSofaCorner.png"
     },
     {
       "id": "furniture:loungeSofa",
       "name": "loungeSofa",
-      "file": "/kenney_furniture-kit/Models/GLTF format/loungeSofa.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/loungeSofa.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2242,12 +2242,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/loungeSofa.png"
+      "preview": "kenney_furniture-kit/Side/loungeSofa.png"
     },
     {
       "id": "furniture:loungeSofaCorner",
       "name": "loungeSofaCorner",
-      "file": "/kenney_furniture-kit/Models/GLTF format/loungeSofaCorner.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/loungeSofaCorner.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2269,12 +2269,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/loungeSofaCorner.png"
+      "preview": "kenney_furniture-kit/Side/loungeSofaCorner.png"
     },
     {
       "id": "furniture:loungeSofaLong",
       "name": "loungeSofaLong",
-      "file": "/kenney_furniture-kit/Models/GLTF format/loungeSofaLong.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/loungeSofaLong.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2296,12 +2296,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/loungeSofaLong.png"
+      "preview": "kenney_furniture-kit/Side/loungeSofaLong.png"
     },
     {
       "id": "furniture:loungeSofaOttoman",
       "name": "loungeSofaOttoman",
-      "file": "/kenney_furniture-kit/Models/GLTF format/loungeSofaOttoman.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/loungeSofaOttoman.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2323,12 +2323,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/loungeSofaOttoman.png"
+      "preview": "kenney_furniture-kit/Side/loungeSofaOttoman.png"
     },
     {
       "id": "furniture:paneling",
       "name": "paneling",
-      "file": "/kenney_furniture-kit/Models/GLTF format/paneling.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/paneling.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2350,12 +2350,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/paneling.png"
+      "preview": "kenney_furniture-kit/Side/paneling.png"
     },
     {
       "id": "furniture:pillow",
       "name": "pillow",
-      "file": "/kenney_furniture-kit/Models/GLTF format/pillow.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/pillow.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2377,12 +2377,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/pillow.png"
+      "preview": "kenney_furniture-kit/Side/pillow.png"
     },
     {
       "id": "furniture:pillowBlue",
       "name": "pillowBlue",
-      "file": "/kenney_furniture-kit/Models/GLTF format/pillowBlue.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/pillowBlue.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2404,12 +2404,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/pillowBlue.png"
+      "preview": "kenney_furniture-kit/Side/pillowBlue.png"
     },
     {
       "id": "furniture:pillowBlueLong",
       "name": "pillowBlueLong",
-      "file": "/kenney_furniture-kit/Models/GLTF format/pillowBlueLong.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/pillowBlueLong.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2431,12 +2431,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/pillowBlueLong.png"
+      "preview": "kenney_furniture-kit/Side/pillowBlueLong.png"
     },
     {
       "id": "furniture:pillowLong",
       "name": "pillowLong",
-      "file": "/kenney_furniture-kit/Models/GLTF format/pillowLong.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/pillowLong.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2458,12 +2458,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/pillowLong.png"
+      "preview": "kenney_furniture-kit/Side/pillowLong.png"
     },
     {
       "id": "furniture:plantSmall1",
       "name": "plantSmall1",
-      "file": "/kenney_furniture-kit/Models/GLTF format/plantSmall1.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/plantSmall1.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2485,12 +2485,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/plantSmall1.png"
+      "preview": "kenney_furniture-kit/Side/plantSmall1.png"
     },
     {
       "id": "furniture:plantSmall2",
       "name": "plantSmall2",
-      "file": "/kenney_furniture-kit/Models/GLTF format/plantSmall2.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/plantSmall2.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2512,12 +2512,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/plantSmall2.png"
+      "preview": "kenney_furniture-kit/Side/plantSmall2.png"
     },
     {
       "id": "furniture:plantSmall3",
       "name": "plantSmall3",
-      "file": "/kenney_furniture-kit/Models/GLTF format/plantSmall3.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/plantSmall3.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2539,12 +2539,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/plantSmall3.png"
+      "preview": "kenney_furniture-kit/Side/plantSmall3.png"
     },
     {
       "id": "furniture:pottedPlant",
       "name": "pottedPlant",
-      "file": "/kenney_furniture-kit/Models/GLTF format/pottedPlant.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/pottedPlant.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2566,12 +2566,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/pottedPlant.png"
+      "preview": "kenney_furniture-kit/Side/pottedPlant.png"
     },
     {
       "id": "furniture:radio",
       "name": "radio",
-      "file": "/kenney_furniture-kit/Models/GLTF format/radio.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/radio.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2593,12 +2593,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/radio.png"
+      "preview": "kenney_furniture-kit/Side/radio.png"
     },
     {
       "id": "furniture:rugDoormat",
       "name": "rugDoormat",
-      "file": "/kenney_furniture-kit/Models/GLTF format/rugDoormat.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/rugDoormat.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2620,12 +2620,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/rugDoormat.png"
+      "preview": "kenney_furniture-kit/Side/rugDoormat.png"
     },
     {
       "id": "furniture:rugRectangle",
       "name": "rugRectangle",
-      "file": "/kenney_furniture-kit/Models/GLTF format/rugRectangle.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/rugRectangle.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2647,12 +2647,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/rugRectangle.png"
+      "preview": "kenney_furniture-kit/Side/rugRectangle.png"
     },
     {
       "id": "furniture:rugRound",
       "name": "rugRound",
-      "file": "/kenney_furniture-kit/Models/GLTF format/rugRound.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/rugRound.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2674,12 +2674,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/rugRound.png"
+      "preview": "kenney_furniture-kit/Side/rugRound.png"
     },
     {
       "id": "furniture:rugRounded",
       "name": "rugRounded",
-      "file": "/kenney_furniture-kit/Models/GLTF format/rugRounded.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/rugRounded.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2701,12 +2701,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/rugRounded.png"
+      "preview": "kenney_furniture-kit/Side/rugRounded.png"
     },
     {
       "id": "furniture:rugSquare",
       "name": "rugSquare",
-      "file": "/kenney_furniture-kit/Models/GLTF format/rugSquare.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/rugSquare.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2728,12 +2728,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/rugSquare.png"
+      "preview": "kenney_furniture-kit/Side/rugSquare.png"
     },
     {
       "id": "furniture:shower",
       "name": "shower",
-      "file": "/kenney_furniture-kit/Models/GLTF format/shower.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/shower.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2755,12 +2755,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/shower.png"
+      "preview": "kenney_furniture-kit/Side/shower.png"
     },
     {
       "id": "furniture:showerRound",
       "name": "showerRound",
-      "file": "/kenney_furniture-kit/Models/GLTF format/showerRound.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/showerRound.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2782,12 +2782,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/showerRound.png"
+      "preview": "kenney_furniture-kit/Side/showerRound.png"
     },
     {
       "id": "furniture:sideTable",
       "name": "sideTable",
-      "file": "/kenney_furniture-kit/Models/GLTF format/sideTable.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/sideTable.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2809,12 +2809,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/sideTable.png"
+      "preview": "kenney_furniture-kit/Side/sideTable.png"
     },
     {
       "id": "furniture:sideTableDrawers",
       "name": "sideTableDrawers",
-      "file": "/kenney_furniture-kit/Models/GLTF format/sideTableDrawers.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/sideTableDrawers.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2836,12 +2836,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/sideTableDrawers.png"
+      "preview": "kenney_furniture-kit/Side/sideTableDrawers.png"
     },
     {
       "id": "furniture:speaker",
       "name": "speaker",
-      "file": "/kenney_furniture-kit/Models/GLTF format/speaker.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/speaker.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2863,12 +2863,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/speaker.png"
+      "preview": "kenney_furniture-kit/Side/speaker.png"
     },
     {
       "id": "furniture:speakerSmall",
       "name": "speakerSmall",
-      "file": "/kenney_furniture-kit/Models/GLTF format/speakerSmall.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/speakerSmall.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2890,12 +2890,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/speakerSmall.png"
+      "preview": "kenney_furniture-kit/Side/speakerSmall.png"
     },
     {
       "id": "furniture:stairs",
       "name": "stairs",
-      "file": "/kenney_furniture-kit/Models/GLTF format/stairs.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/stairs.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2917,12 +2917,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/stairs.png"
+      "preview": "kenney_furniture-kit/Side/stairs.png"
     },
     {
       "id": "furniture:stairsCorner",
       "name": "stairsCorner",
-      "file": "/kenney_furniture-kit/Models/GLTF format/stairsCorner.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/stairsCorner.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2944,12 +2944,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/stairsCorner.png"
+      "preview": "kenney_furniture-kit/Side/stairsCorner.png"
     },
     {
       "id": "furniture:stairsOpen",
       "name": "stairsOpen",
-      "file": "/kenney_furniture-kit/Models/GLTF format/stairsOpen.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/stairsOpen.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2971,12 +2971,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/stairsOpen.png"
+      "preview": "kenney_furniture-kit/Side/stairsOpen.png"
     },
     {
       "id": "furniture:stairsOpenSingle",
       "name": "stairsOpenSingle",
-      "file": "/kenney_furniture-kit/Models/GLTF format/stairsOpenSingle.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/stairsOpenSingle.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -2998,12 +2998,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/stairsOpenSingle.png"
+      "preview": "kenney_furniture-kit/Side/stairsOpenSingle.png"
     },
     {
       "id": "furniture:stoolBar",
       "name": "stoolBar",
-      "file": "/kenney_furniture-kit/Models/GLTF format/stoolBar.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/stoolBar.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3025,12 +3025,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/stoolBar.png"
+      "preview": "kenney_furniture-kit/Side/stoolBar.png"
     },
     {
       "id": "furniture:stoolBarSquare",
       "name": "stoolBarSquare",
-      "file": "/kenney_furniture-kit/Models/GLTF format/stoolBarSquare.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/stoolBarSquare.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3052,12 +3052,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/stoolBarSquare.png"
+      "preview": "kenney_furniture-kit/Side/stoolBarSquare.png"
     },
     {
       "id": "furniture:table",
       "name": "table",
-      "file": "/kenney_furniture-kit/Models/GLTF format/table.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/table.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3079,12 +3079,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/table.png"
+      "preview": "kenney_furniture-kit/Side/table.png"
     },
     {
       "id": "furniture:tableCloth",
       "name": "tableCloth",
-      "file": "/kenney_furniture-kit/Models/GLTF format/tableCloth.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/tableCloth.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3106,12 +3106,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/tableCloth.png"
+      "preview": "kenney_furniture-kit/Side/tableCloth.png"
     },
     {
       "id": "furniture:tableCoffee",
       "name": "tableCoffee",
-      "file": "/kenney_furniture-kit/Models/GLTF format/tableCoffee.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/tableCoffee.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3133,12 +3133,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/tableCoffee.png"
+      "preview": "kenney_furniture-kit/Side/tableCoffee.png"
     },
     {
       "id": "furniture:tableCoffeeGlass",
       "name": "tableCoffeeGlass",
-      "file": "/kenney_furniture-kit/Models/GLTF format/tableCoffeeGlass.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/tableCoffeeGlass.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3160,12 +3160,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/tableCoffeeGlass.png"
+      "preview": "kenney_furniture-kit/Side/tableCoffeeGlass.png"
     },
     {
       "id": "furniture:tableCoffeeGlassSquare",
       "name": "tableCoffeeGlassSquare",
-      "file": "/kenney_furniture-kit/Models/GLTF format/tableCoffeeGlassSquare.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/tableCoffeeGlassSquare.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3187,12 +3187,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/tableCoffeeGlassSquare.png"
+      "preview": "kenney_furniture-kit/Side/tableCoffeeGlassSquare.png"
     },
     {
       "id": "furniture:tableCoffeeSquare",
       "name": "tableCoffeeSquare",
-      "file": "/kenney_furniture-kit/Models/GLTF format/tableCoffeeSquare.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/tableCoffeeSquare.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3214,12 +3214,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/tableCoffeeSquare.png"
+      "preview": "kenney_furniture-kit/Side/tableCoffeeSquare.png"
     },
     {
       "id": "furniture:tableCross",
       "name": "tableCross",
-      "file": "/kenney_furniture-kit/Models/GLTF format/tableCross.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/tableCross.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3241,12 +3241,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/tableCross.png"
+      "preview": "kenney_furniture-kit/Side/tableCross.png"
     },
     {
       "id": "furniture:tableCrossCloth",
       "name": "tableCrossCloth",
-      "file": "/kenney_furniture-kit/Models/GLTF format/tableCrossCloth.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/tableCrossCloth.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3268,12 +3268,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/tableCrossCloth.png"
+      "preview": "kenney_furniture-kit/Side/tableCrossCloth.png"
     },
     {
       "id": "furniture:tableGlass",
       "name": "tableGlass",
-      "file": "/kenney_furniture-kit/Models/GLTF format/tableGlass.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/tableGlass.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3295,12 +3295,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/tableGlass.png"
+      "preview": "kenney_furniture-kit/Side/tableGlass.png"
     },
     {
       "id": "furniture:tableRound",
       "name": "tableRound",
-      "file": "/kenney_furniture-kit/Models/GLTF format/tableRound.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/tableRound.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3322,12 +3322,12 @@
       ],
       "baseY": 0.27,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/tableRound.png"
+      "preview": "kenney_furniture-kit/Side/tableRound.png"
     },
     {
       "id": "furniture:televisionAntenna",
       "name": "televisionAntenna",
-      "file": "/kenney_furniture-kit/Models/GLTF format/televisionAntenna.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/televisionAntenna.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3349,12 +3349,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/televisionAntenna.png"
+      "preview": "kenney_furniture-kit/Side/televisionAntenna.png"
     },
     {
       "id": "furniture:televisionModern",
       "name": "televisionModern",
-      "file": "/kenney_furniture-kit/Models/GLTF format/televisionModern.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/televisionModern.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3376,12 +3376,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/televisionModern.png"
+      "preview": "kenney_furniture-kit/Side/televisionModern.png"
     },
     {
       "id": "furniture:televisionVintage",
       "name": "televisionVintage",
-      "file": "/kenney_furniture-kit/Models/GLTF format/televisionVintage.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/televisionVintage.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3403,12 +3403,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/televisionVintage.png"
+      "preview": "kenney_furniture-kit/Side/televisionVintage.png"
     },
     {
       "id": "furniture:toaster",
       "name": "toaster",
-      "file": "/kenney_furniture-kit/Models/GLTF format/toaster.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/toaster.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3430,12 +3430,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/toaster.png"
+      "preview": "kenney_furniture-kit/Side/toaster.png"
     },
     {
       "id": "furniture:toilet",
       "name": "toilet",
-      "file": "/kenney_furniture-kit/Models/GLTF format/toilet.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/toilet.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3457,12 +3457,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/toilet.png"
+      "preview": "kenney_furniture-kit/Side/toilet.png"
     },
     {
       "id": "furniture:toiletSquare",
       "name": "toiletSquare",
-      "file": "/kenney_furniture-kit/Models/GLTF format/toiletSquare.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/toiletSquare.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3484,12 +3484,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/toiletSquare.png"
+      "preview": "kenney_furniture-kit/Side/toiletSquare.png"
     },
     {
       "id": "furniture:trashcan",
       "name": "trashcan",
-      "file": "/kenney_furniture-kit/Models/GLTF format/trashcan.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/trashcan.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3511,12 +3511,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/trashcan.png"
+      "preview": "kenney_furniture-kit/Side/trashcan.png"
     },
     {
       "id": "furniture:wall",
       "name": "wall",
-      "file": "/kenney_furniture-kit/Models/GLTF format/wall.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/wall.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3538,12 +3538,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/wall.png"
+      "preview": "kenney_furniture-kit/Side/wall.png"
     },
     {
       "id": "furniture:wallCorner",
       "name": "wallCorner",
-      "file": "/kenney_furniture-kit/Models/GLTF format/wallCorner.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/wallCorner.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3565,12 +3565,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/wallCorner.png"
+      "preview": "kenney_furniture-kit/Side/wallCorner.png"
     },
     {
       "id": "furniture:wallCornerRond",
       "name": "wallCornerRond",
-      "file": "/kenney_furniture-kit/Models/GLTF format/wallCornerRond.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/wallCornerRond.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3592,12 +3592,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/wallCornerRond.png"
+      "preview": "kenney_furniture-kit/Side/wallCornerRond.png"
     },
     {
       "id": "furniture:wallDoorway",
       "name": "wallDoorway",
-      "file": "/kenney_furniture-kit/Models/GLTF format/wallDoorway.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/wallDoorway.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3619,12 +3619,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/wallDoorway.png"
+      "preview": "kenney_furniture-kit/Side/wallDoorway.png"
     },
     {
       "id": "furniture:wallDoorwayWide",
       "name": "wallDoorwayWide",
-      "file": "/kenney_furniture-kit/Models/GLTF format/wallDoorwayWide.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/wallDoorwayWide.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3646,12 +3646,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/wallDoorwayWide.png"
+      "preview": "kenney_furniture-kit/Side/wallDoorwayWide.png"
     },
     {
       "id": "furniture:wallHalf",
       "name": "wallHalf",
-      "file": "/kenney_furniture-kit/Models/GLTF format/wallHalf.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/wallHalf.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3673,12 +3673,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/wallHalf.png"
+      "preview": "kenney_furniture-kit/Side/wallHalf.png"
     },
     {
       "id": "furniture:wallWindow",
       "name": "wallWindow",
-      "file": "/kenney_furniture-kit/Models/GLTF format/wallWindow.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/wallWindow.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3700,12 +3700,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/wallWindow.png"
+      "preview": "kenney_furniture-kit/Side/wallWindow.png"
     },
     {
       "id": "furniture:wallWindowSlide",
       "name": "wallWindowSlide",
-      "file": "/kenney_furniture-kit/Models/GLTF format/wallWindowSlide.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/wallWindowSlide.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3727,12 +3727,12 @@
       ],
       "baseY": 0,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/wallWindowSlide.png"
+      "preview": "kenney_furniture-kit/Side/wallWindowSlide.png"
     },
     {
       "id": "furniture:washer",
       "name": "washer",
-      "file": "/kenney_furniture-kit/Models/GLTF format/washer.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/washer.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3754,12 +3754,12 @@
       ],
       "baseY": 0.03,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/washer.png"
+      "preview": "kenney_furniture-kit/Side/washer.png"
     },
     {
       "id": "furniture:washerDryerStacked",
       "name": "washerDryerStacked",
-      "file": "/kenney_furniture-kit/Models/GLTF format/washerDryerStacked.glb",
+      "file": "kenney_furniture-kit/Models/GLTF format/washerDryerStacked.glb",
       "kind": "deco",
       "mount": "floor",
       "occupiesCells": false,
@@ -3781,7 +3781,7 @@
       ],
       "baseY": 0.13,
       "defaultHeight": 0,
-      "preview": "/kenney_furniture-kit/Side/washerDryerStacked.png"
+      "preview": "kenney_furniture-kit/Side/washerDryerStacked.png"
     }
   ]
 }

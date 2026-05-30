@@ -38,6 +38,7 @@ import { SprayLayer3D, SPRAY_COLORS, SPRAY_COLOR_COUNT, type ColorIndex } from '
 import { SprayMarksRenderer } from './sprayMarks';
 import { Quest, type SwitchInfo, type QuestMazeView } from '../core/quest';
 import { QuestMarkers, type MarkerSpec } from './questMarkers';
+import { baseUrl } from '../core/baseUrl';
 
 // Plug three-mesh-bvh into three.js. Mesh.raycast becomes BVH-accelerated;
 // BufferGeometry gets computeBoundsTree()/disposeBoundsTree() so we can
@@ -60,7 +61,7 @@ const PITCH_LIMIT = Math.PI / 2 - 0.01;
 const FOV = 70;
 const NEAR = 0.05;
 const FAR = 500;
-const ROBOT_URL = '/Butter Robot.glb';
+const ROBOT_URL = baseUrl('Butter Robot.glb');
 
 // Visibility layers — main camera ignores layer 1 (player model), debug
 // camera sees it. Self-in-loop passes temporarily enable layer 1 on the

@@ -33,14 +33,27 @@ export interface KitManifest {
   entries: ManifestEntry[];
 }
 
+import { baseUrl } from '../core/baseUrl';
 import dungeon from './manifests/dungeon.json';
 import space from './manifests/space.json';
 import furniture from './manifests/furniture.json';
 
+function resolveManifest(raw: KitManifest): KitManifest {
+  return {
+    ...raw,
+    textureVariants: raw.textureVariants?.map((p) => baseUrl(p)) ?? null,
+    entries: raw.entries.map((e) => ({
+      ...e,
+      file: baseUrl(e.file),
+      preview: e.preview ? baseUrl(e.preview) : null,
+    })),
+  };
+}
+
 export const MANIFESTS: Readonly<Record<KitId, KitManifest>> = {
-  dungeon: dungeon as KitManifest,
-  space: space as KitManifest,
-  furniture: furniture as KitManifest,
+  dungeon: resolveManifest(dungeon as KitManifest),
+  space: resolveManifest(space as KitManifest),
+  furniture: resolveManifest(furniture as KitManifest),
 };
 
 const ENTRY_INDEX = new Map<string, ManifestEntry>();

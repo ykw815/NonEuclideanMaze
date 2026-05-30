@@ -72,7 +72,7 @@ Explicitly **not** goals for the prototype:
 | Build order        | 2D first, then 3D                                         |
 | Project structure  | Single repo, shared logic core, two renderers             |
 | Language           | TypeScript                                                |
-| Build tool         | Vite                                                      |
+| Build tool         | Vite (`base: './'` — relative URLs, subpath hosting)    |
 | 3D library         | three.js                                                  |
 | 2D rendering       | Canvas2D                                                  |
 | Movement           | Free movement, WASD + mouse, not grid-based               |
@@ -88,6 +88,7 @@ Explicitly **not** goals for the prototype:
 | 2D art             | Kenney 1-bit pack, `colored_packed.png` tilesheet         |
 | 3D art             | Kenney modular-dungeon-kit + modular-space-kit + furniture-kit |
 | Static asset dir   | `asset/` (Vite `publicDir`), not `public/`                |
+| Deployment paths   | All browser URLs via `baseUrl()` + `import.meta.env.BASE_URL`; production build copies `rooms/` + `rooms3d/` into `dist/` with `index.json` lists |
 | 3D cell size       | **1 cell = 4 m world units** (matches Kenney's grid)      |
 | 3D rotation        | Modules / walls / decos all rotate in 90° steps only (0/1/2/3) |
 | 3D module footprint| N × M whole cells. Anchor cell holds placement; covered cells marked occupied. **Multiple placements per cell allowed** (e.g. floor + walls + floor-detail) |
